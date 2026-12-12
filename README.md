@@ -1,6 +1,6 @@
 # Regalitos
 
-[Entrega 03](https://github.com/davidmariolc/regalitos/issues/4) del
+[Entrega 04](https://github.com/davidmariolc/regalitos/issues/5) del
 [PRD de Regalitos](https://github.com/davidmariolc/regalitos/issues/1).
 Los invitados pueden usar la lista de ejemplo sin cuenta. La demo simula
 el guardado y conserva los regalos en la pestaña al cambiar de idioma.
@@ -10,8 +10,13 @@ Desde «Mi cuenta» abre «Mis listas» (`/es/lists` o `/en/lists`). Al crear un
 lista se guarda un borrador en Supabase. La pestaña conserva los cambios
 pendientes durante una recarga. Puedes elegir una portada ilustrada, pasar
 por «Regalos» y activar la lista desde «Vista previa». Al compartir el
-resumen de texto se fija la modalidad. El alta de regalos y los enlaces
-privados se completan en las entregas 4 y 5.
+resumen de texto se fija la modalidad. Los enlaces privados llegan en la entrega 5.
+
+En «Regalos» puedes añadir hasta 100 regalos, editarlos y eliminarlos.
+Escribe el nombre o pega un enlace de compra y pulsa «Importar». Revisa
+los datos sugeridos, completa lo que falte y pulsa «Guardar regalo».
+Solo se guarda al confirmar. La vista previa muestra los regalos con su
+cantidad deseada sin revelar información de reservas.
 
 ## Desarrollo local
 

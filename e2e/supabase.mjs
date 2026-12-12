@@ -2,6 +2,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { listRequest } from "./lists.mjs";
+import { storage } from "./storage.mjs";
 
 const sessions = new Map();
 const codes = new Map();
@@ -64,6 +65,9 @@ createServer(async (request, response) => {
   );
   const token = request.headers.authorization?.slice(7);
   response.setHeader("Content-Type", "application/json");
+  if (pathname.startsWith("/storage/")) {
+    return storage(request, response, pathname, sessions.get(token));
+  }
   if (pathname === "/") {
     response.end("{}");
     return;
@@ -86,10 +90,16 @@ createServer(async (request, response) => {
       return;
     }
   }
-  if (pathname === "/rest/v1/gift_lists" && sessions.has(token)) {
+  if (
+    ["/rest/v1/gift_lists", "/rest/v1/gifts"].includes(pathname) &&
+    sessions.has(token)
+  ) {
     await listRequest(request, response, searchParams, sessions.get(token));
     return;
   }
+  handleSession({ request, response, pathname, token, searchParams });
+}).listen(3101, "127.0.0.1");
+function handleSession({ request, response, pathname, token, searchParams }) {
   if (pathname === "/auth/v1/user" && sessions.has(token)) {
     response.end(JSON.stringify(sessions.get(token)));
     return;
@@ -115,4 +125,4 @@ createServer(async (request, response) => {
     }
   }
   response.writeHead(401).end(JSON.stringify({ msg: "private-data" }));
-}).listen(3101, "127.0.0.1");
+}

@@ -29,7 +29,7 @@ Si ya tienes la base local, aplica primero las migraciones pendientes con
 4. Pon las cuatro variables de Next.js del ejemplo en `.env.local` o en el
    entorno del servidor. Usa el mismo origen en `SITE_URL` y en el navegador,
    con HTTPS en producción. La clave secreta de Supabase se usa solo en el
-   servidor para eliminar la cuenta verificada. No uses el prefijo
+   servidor para eliminar la cuenta verificada y gestionar archivos de regalos. No uses el prefijo
    `NEXT_PUBLIC_` para secretos.
 5. Abre «Mi cuenta», cancela el consentimiento y vuelve a entrar con Google.
    Comprueba el correo, cambia de idioma y cierra la sesión. Con una cuenta
@@ -53,3 +53,18 @@ La primera acción de compartir fija `mode_locked` de forma irreversible.
 Al incorporar el enlace privado, conserva este bloqueo incluso si el enlace
 se desactiva o sustituye. Este indicador no cuenta visitas de invitados ni
 determina la métrica de listas compartidas.
+
+## Regalos e imágenes
+
+Aplica la migración de `gifts` y activa Storage para usar imágenes. El
+bucket privado `gift-images` almacena archivos WebP bajo la ruta
+`<lista>/<imagen>.webp`. El servidor decodifica JPEG, PNG y WebP de hasta
+5 MB y 40 megapíxeles y reduce el lado mayor a 1200 píxeles. El creador
+obtiene enlaces firmados durante una hora con su propia sesión. Las
+políticas de acceso consultan la lista y el regalo correspondientes.
+
+La importación admite HTTP y HTTPS en los puertos predeterminados y solo
+conecta a direcciones IPv4 públicas. Comprueba cada destino, incluso para
+imágenes y redirecciones (hasta tres por descarga). El plazo total es de
+seis segundos y se lee hasta 1 MB de HTML. Si no se pueden obtener los
+datos de la tienda, el creador puede completar el formulario manualmente.

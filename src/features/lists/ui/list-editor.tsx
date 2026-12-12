@@ -1,8 +1,10 @@
 "use client";
-import { ArrowLeft, Check, Gift } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { MouseEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
+import type { SavedGift } from "@/features/gifts/domain/gift";
+import { CreatorGifts } from "@/features/gifts/ui/creator-gifts";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/shared/ui/button";
 import type { GiftList } from "../domain/list";
@@ -12,7 +14,13 @@ import { ListPreview } from "./list-preview";
 import { Personalization } from "./personalization";
 import { useAutosave } from "./use-autosave";
 
-export function ListEditor({ list }: { list: GiftList }) {
+export function ListEditor({
+  list,
+  gifts,
+}: {
+  list: GiftList;
+  gifts: SavedGift[];
+}) {
   const t = useTranslations("Lists");
   const { details, edit, state } = useAutosave(list);
   const router = useRouter();
@@ -98,14 +106,12 @@ export function ListEditor({ list }: { list: GiftList }) {
           />
         )}
         {details.step === "gifts" && (
-          <div className="grid justify-items-center gap-3 py-8 text-center font-bold">
-            <Gift aria-hidden className="text-primary size-10" />
-            {t("coming")}
-          </div>
+          <CreatorGifts gifts={gifts} list={list.id} />
         )}
         {details.step === "preview" && (
           <div className="border-border overflow-hidden rounded-3xl border">
             <ListPreview list={details} />
+            <CreatorGifts gifts={gifts} list={list.id} preview />
           </div>
         )}
         <ListActions

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
+import { imageCleanup } from "@/features/gifts/data/gifts";
 import { accountAdmin, accountClient, verifiedCreator } from "./data/supabase";
 
 import { signInProvider } from "./domain/creator";
@@ -39,10 +40,17 @@ export async function deleteAccount(expectedId: string, form: FormData) {
   if (form.get("confirm") !== "delete" || expectedId !== user.id) {
     redirect(`/${locale}/account`);
   }
+  const cleanup = await imageCleanup(client);
   const admin = accountAdmin();
-  if (!admin || (await client.auth.signOut({ scope: "global" })).error) {
+  if (
+    !(cleanup && admin) ||
+    (await client.auth.signOut({ scope: "global" })).error
+  ) {
     redirect(`/${locale}/account?status=deleteFailed`);
   }
   const { error } = await admin.deleteUser(user.id);
+  if (!error) {
+    await cleanup();
+  }
   redirect(`/${locale}/login?status=${error ? "deleteFailed" : "deleted"}`);
 }

@@ -67,8 +67,8 @@ export async function currentCreator() {
   return verifiedCreator(client);
 }
 
-// Sin cookies del usuario. La clave de administración solo se usa para el borrado.
-export function accountAdmin() {
+// Sin cookies del usuario. La clave de administración se limita al borrado de cuentas y la gestión de imágenes.
+function serviceClient() {
   const url = process.env.SUPABASE_URL;
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (!(url && secret)) {
@@ -76,5 +76,12 @@ export function accountAdmin() {
   }
   return createClient(url, secret, {
     auth: { autoRefreshToken: false, persistSession: false },
-  }).auth.admin;
+  });
+}
+
+export function accountAdmin() {
+  return serviceClient()?.auth.admin;
+}
+export function imageAdmin() {
+  return serviceClient()?.storage.from("gift-images");
 }

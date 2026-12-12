@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
+import { imageCleanup } from "@/features/gifts/data/gifts";
 
-import { creatorLists, getList } from "./data/lists";
+import { creatorClient, creatorLists, getList } from "./data/lists";
 import type { ListDetails } from "./domain/list";
 import { changesSchema, listId, transitions } from "./domain/list";
 
@@ -38,6 +39,10 @@ export async function manageList(id: string, form: FormData) {
 
   const path = `/${await getLocale()}/lists`;
   if (form.get("confirm") === "delete") {
+    const cleanup = await imageCleanup(await creatorClient(), list.id);
+    if (cleanup === null) {
+      return "error";
+    }
     const { data } = await lists
       .delete()
       .eq("id", id)
@@ -46,6 +51,7 @@ export async function manageList(id: string, form: FormData) {
     if (!data) {
       return "error";
     }
+    await cleanup();
     revalidatePath(path);
     redirect(path);
   }

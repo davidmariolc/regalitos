@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { listGifts } from "@/features/gifts/data/gifts";
 import { getList } from "@/features/lists/data/lists";
 import { ListEditor } from "@/features/lists/ui/list-editor";
 
@@ -10,9 +11,10 @@ export default async function EditList({
   params: Promise<{ id: string }>;
 }) {
   const list = await getList((await params).id);
-  if (!list) {
+  const gifts = list ? await listGifts(list.id) : null;
+  if (!(list && gifts)) {
     const t = await getTranslations("Lists");
     return <p role="alert">{t("error")}</p>;
   }
-  return <ListEditor key={list.id} list={list} />;
+  return <ListEditor gifts={gifts} key={list.id} list={list} />;
 }

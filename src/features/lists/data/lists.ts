@@ -8,12 +8,16 @@ import {
 } from "@/features/account/data/supabase";
 import { listId, listSchema } from "../domain/list";
 
-export async function creatorLists() {
+export async function creatorClient() {
   const client = await accountClient();
   if (!(client && (await verifiedCreator(client)))) {
     redirect(`/${await getLocale()}/login`);
   }
-  return client.from("gift_lists");
+  return client;
+}
+
+export async function creatorLists() {
+  return (await creatorClient()).from("gift_lists");
 }
 
 export async function myLists() {

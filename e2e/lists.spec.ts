@@ -270,3 +270,85 @@ test("otra pestaña no sobrescribe campos al avanzar ni fija una modalidad disti
   await expect(page.getByLabel("Para otra persona")).toBeChecked();
   await expect(page.getByLabel("Para mí")).toBeEnabled();
 });
+
+test("el creador agrega manualmente, revisa, edita y elimina regalos en ambos idiomas", async ({
+  page,
+}) => {
+  await login(page, "es");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Crear lista").click();
+  await button("Regalos").click();
+  await button("Agregar regalo").click();
+  await expect(page.getByLabel("Cantidad deseada")).toHaveValue("1");
+  await page.getByLabel("Enlace de compra").fill("http://127.0.0.1");
+  await button("Importar").click();
+  await expect(page.getByText("continúa manualmente")).toBeVisible();
+  await page.getByLabel("Enlace de compra").clear();
+  await page.getByLabel("Nombre del regalo").fill("Viaje");
+  await page.getByLabel("Cantidad deseada").fill("1.5");
+  await button("Guardar regalo").click();
+  await expect(page.getByLabel("Cantidad deseada")).toBeVisible();
+  await page.getByLabel("Cantidad deseada").fill("2");
+  await page.getByLabel("Precio estimado").fill("45.90");
+  await page.getByLabel("Moneda").selectOption("USD");
+  await page.getByLabel("Prioridad").selectOption("love");
+  await button("Guardar regalo").click();
+  await expect(page.getByText("Viaje")).toBeVisible();
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(page.getByText("I’d love it!")).toBeVisible();
+  await button("Edit gift").click();
+  await expect(page.getByLabel("Estimated price")).toHaveValue("45.9");
+  await page.getByLabel("Gift name").fill("Cusco");
+  await button("Save gift").click();
+  await expect(page.getByText("Cusco")).toBeVisible();
+  await button("Preview").click();
+  await expect(page.getByText("Cusco")).toBeVisible();
+  await button("Gifts").click();
+  await button("Delete gift").click();
+  await expect(page.getByText("Cusco")).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText("Cusco")).toHaveCount(0);
+});
+
+test("el creador corrige una imagen inválida y conserva la imagen al recargar", async ({
+  page,
+}) => {
+  await login(page, "es");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Crear lista").click();
+  await button("Regalos").click();
+  await button("Agregar regalo").click();
+  await page.getByLabel("Nombre del regalo").fill("Libro");
+  const input = page.getByLabel("Imagen (JPG");
+  await input.setInputFiles({
+    name: "foto.png",
+    mimeType: "image/png",
+    buffer: Buffer.from("invalid"),
+  });
+  await button("Guardar regalo").click();
+  await expect(
+    page.getByText("Elige una imagen válida", { exact: false })
+  ).toBeVisible();
+  await input.setInputFiles({
+    name: "foto.png",
+    mimeType: "image/png",
+    buffer: await button("Guardar regalo").screenshot(),
+  });
+  await button("Guardar regalo").click();
+  await expect(page.getByText("Libro", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.locator("article img")).toHaveJSProperty("complete", true);
+  await expect(page.locator("article img")).not.toHaveJSProperty(
+    "naturalWidth",
+    0
+  );
+  const image = await page.locator("article img").getAttribute("src");
+  await button("Eliminar lista").click();
+  await button("Eliminar definitivamente").click();
+  await expect(page.getByRole("heading", { name: "Mis listas" })).toBeVisible();
+  await expect
+    .poll(async () => (await page.request.get(String(image))).status())
+    .toBe(404);
+});

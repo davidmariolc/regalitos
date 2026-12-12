@@ -1,0 +1,44 @@
+import { buffer, json } from "node:stream/consumers";
+
+const files = new Map();
+const bucket = "/storage/v1/object/gift-images";
+const signed = "/storage/v1/object/sign/gift-images";
+
+export async function storage(request, response, pathname, user) {
+  const admin = request.headers.apikey === "test-secret";
+  if (pathname === signed && user) {
+    const { paths } = await json(request);
+    response.end(
+      JSON.stringify(
+        paths.map((path) => ({
+          path,
+          error: null,
+          signedURL: `/object/sign/gift-images/${path}?token=test`,
+        }))
+      )
+    );
+    return;
+  }
+  if (pathname.startsWith(`${signed}/`)) {
+    const bytes = files.get(pathname.slice(signed.length + 1));
+    response
+      .writeHead(bytes ? 200 : 404, { "Content-Type": "image/webp" })
+      .end(bytes);
+    return;
+  }
+  if (admin && request.method === "POST") {
+    const path = pathname.slice(bucket.length + 1);
+    files.set(path, await buffer(request));
+    response.end(JSON.stringify({ Key: `gift-images/${path}` }));
+    return;
+  }
+  if (admin && request.method === "DELETE") {
+    const { prefixes } = await json(request);
+    for (const path of prefixes) {
+      files.delete(path);
+    }
+    response.end("[]");
+    return;
+  }
+  response.writeHead(403).end();
+}
