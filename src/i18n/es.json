@@ -105,12 +105,11 @@
     "warning": "Se eliminará la lista y todo su contenido. Esta acción no se puede deshacer.",
     "confirm": "Eliminar definitivamente",
     "cancel": "Cancelar",
-    "share": "Compartir resumen",
-    "shareHint": "Al compartir el resumen, la modalidad «{mode}» quedará fija. Podrás copiar el texto sin enlace privado.",
-    "summary": "Resumen para compartir",
-    "copy": "Copiar texto",
+    "share": "Copiar resumen para compartir",
+    "shareHint": "Al copiar el resumen para compartirlo, la modalidad «{mode}» quedará fija. El texto no incluye un enlace privado.",
     "copied": "Texto copiado.",
-    "manual": "Selecciona el texto para copiarlo.",
-    "limit": "Ya tienes 20 listas activas. Cierra o archiva una para activar otra."
+    "limit": "Ya tienes 20 listas activas. Cierra o archiva una para activar otra.",
+    "copyFailed": "No pudimos copiar el resumen. Comprueba los permisos del navegador.",
+    "changed": "La modalidad cambió en otra pestaña. Recarga la lista antes de compartirla."
   }
 }

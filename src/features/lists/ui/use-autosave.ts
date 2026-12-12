@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { saveList } from "../actions";
 import type { GiftList, ListDetails } from "../domain/list";
-import { detailsSchema } from "../domain/list";
+import { changesSchema, detailsSchema } from "../domain/list";
 
-// Conserva solo los cambios pendientes de esta pestaña durante una recarga.
-function storePending(key: string, details?: ListDetails) {
+type Changes = Partial<ListDetails>;
+
+// Conserva solo las ediciones pendientes de esta pestaña durante una recarga.
+function storePending(key: string, changes?: Changes) {
   try {
-    if (details) {
-      sessionStorage.setItem(key, JSON.stringify(details));
+    if (changes) {
+      sessionStorage.setItem(key, JSON.stringify(changes));
     } else {
       sessionStorage.removeItem(key);
     }
@@ -19,17 +21,19 @@ function storePending(key: string, details?: ListDetails) {
 export function useAutosave(list: GiftList) {
   const key = `list:${list.creator_id}:${list.id}`;
   const [details, setDetails] = useState(() => detailsSchema.parse(list));
+  const [pending, setPending] = useState<Changes>({});
   const [state, setState] = useState<"saving" | "saved" | "failed">("saved");
 
   useEffect(() => {
     try {
-      const pending = sessionStorage.getItem(key);
-      if (pending) {
-        const restored = detailsSchema.parse(JSON.parse(pending));
+      const raw = sessionStorage.getItem(key);
+      if (raw) {
+        const restored = changesSchema.parse(JSON.parse(raw));
         if (list.mode_locked) {
           restored.mode = list.mode;
         }
-        setDetails(restored);
+        setDetails((previous) => ({ ...previous, ...restored }));
+        setPending(restored);
         setState("saving");
       }
     } catch {
@@ -43,28 +47,32 @@ export function useAutosave(list: GiftList) {
     }
     let current = true;
     const timer = setTimeout(async () => {
-      const success = await saveList(list.id, details).catch(() => false);
+      const success = await saveList(list.id, pending).catch(() => false);
       if (current) {
         if (success) {
           storePending(key);
+          setPending({});
+          setState("saved");
+        } else {
+          setState("failed");
         }
-        setState(success ? "saved" : "failed");
       }
     }, 350);
     return () => {
       current = false;
       clearTimeout(timer);
     };
-  }, [details, state, key, list.id]);
+  }, [pending, state, key, list.id]);
 
   const edit = useCallback(
-    (change: Partial<ListDetails>) => {
-      const next = { ...details, ...change };
+    (change: Changes) => {
+      const next = { ...pending, ...change };
       storePending(key, next);
-      setDetails(next);
+      setDetails((previous) => ({ ...previous, ...change }));
+      setPending(next);
       setState("saving");
     },
-    [details, key]
+    [pending, key]
   );
   return { details, edit, state };
 }

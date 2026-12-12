@@ -30,8 +30,11 @@ export const detailsSchema = z.object({
   step: z.enum(steps),
 });
 
+export const changesSchema = detailsSchema.partial();
+export const listId = z.uuid();
+
 export const listSchema = detailsSchema.extend({
-  id: z.uuid(),
+  id: listId,
   creator_id: z.uuid(),
   mode_locked: z.boolean(),
   status: z.enum(statuses),
@@ -41,23 +44,13 @@ export const listSchema = detailsSchema.extend({
 export type ListDetails = z.infer<typeof detailsSchema>;
 export type GiftList = z.infer<typeof listSchema>;
 
-export function transition(list: GiftList, action: FormDataEntryValue | null) {
-  switch (action) {
-    case "activate":
-      return list.status === "draft" && list.name.trim()
-        ? { status: "active" }
-        : null;
-    case "close":
-      return list.status === "active" ? { status: "closed" } : null;
-    case "reopen":
-      return list.status === "closed" ? { status: "active" } : null;
-    case "archive":
-      return list.status === "archived" ? null : { status: "archived" };
-    case "restore":
-      return list.status === "archived" ? { status: list.archived_from } : null;
-    case "share":
-      return list.status === "active" ? { mode_locked: true } : null;
-    default:
-      return null;
-  }
+export function transitions(list: GiftList) {
+  return {
+    activate: list.status === "draft" ? { status: "active" } : null,
+    archive: list.status === "archived" ? null : { status: "archived" },
+    close: list.status === "active" ? { status: "closed" } : null,
+    reopen: list.status === "closed" ? { status: "active" } : null,
+    restore: list.status === "archived" ? { status: list.archived_from } : null,
+    share: list.status === "active" ? { mode_locked: true } : null,
+  };
 }

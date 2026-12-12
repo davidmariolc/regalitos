@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
-import { z } from "zod";
+
 import { creatorLists, getList } from "./data/lists";
 import type { ListDetails } from "./domain/list";
-import { detailsSchema, transition } from "./domain/list";
+import { changesSchema, listId, transitions } from "./domain/list";
 
 export async function createList() {
   const lists = await creatorLists();
@@ -15,9 +15,9 @@ export async function createList() {
   redirect(data ? `${path}/${data.id}` : `${path}?error=create`);
 }
 
-export async function saveList(id: string, values: ListDetails) {
-  const details = detailsSchema.safeParse(values);
-  if (!(z.uuid().safeParse(id).success && details.success)) {
+export async function saveList(id: string, values: Partial<ListDetails>) {
+  const details = changesSchema.safeParse(values);
+  if (!(listId.safeParse(id).success && details.success)) {
     return false;
   }
   const lists = await creatorLists();
@@ -29,15 +29,13 @@ export async function saveList(id: string, values: ListDetails) {
   return Boolean(data);
 }
 
-export async function manageList(
-  id: string,
-  _previous: string,
-  form: FormData
-) {
+export async function manageList(id: string, form: FormData) {
   const lists = await creatorLists();
-  if (!z.uuid().safeParse(id).success) {
+  const list = await getList(id, lists);
+  if (!list) {
     return "error";
   }
+
   const path = `/${await getLocale()}/lists`;
   if (form.get("confirm") === "delete") {
     const { data } = await lists
@@ -51,9 +49,16 @@ export async function manageList(
     revalidatePath(path);
     redirect(path);
   }
-  const list = await getList(id);
-  const changes = list && transition(list, form.get("action"));
-  if (!(list && changes)) {
+  const action = form.get("action");
+  const allowed = transitions(list);
+  if (typeof action !== "string" || !Object.hasOwn(allowed, action)) {
+    return "error";
+  }
+  if (action === "share" && form.get("mode") !== list.mode) {
+    return "changed";
+  }
+  const changes = allowed[action as keyof typeof allowed];
+  if (!changes || (action === "activate" && !list.name.trim())) {
     return "error";
   }
   const { data, error } = await lists

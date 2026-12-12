@@ -103,28 +103,19 @@ export function Personalization({ details, locked, onEdit }: Props) {
           ))}
         </select>
       </label>
-      <label className="grid gap-2">
-        {t("description")}
-        <textarea
-          className={control}
-          maxLength={1000}
-          name="description"
-          onChange={change}
-          rows={3}
-          value={details.description}
-        />
-      </label>
-      <label className="grid gap-2">
-        {t("welcome")}
-        <textarea
-          className={control}
-          maxLength={1000}
-          name="welcome"
-          onChange={change}
-          rows={3}
-          value={details.welcome}
-        />
-      </label>
+      {(["description", "welcome"] as const).map((field) => (
+        <label className="grid gap-2" key={field}>
+          {t(field)}
+          <textarea
+            className={control}
+            maxLength={1000}
+            name={field}
+            onChange={change}
+            rows={3}
+            value={details[field]}
+          />
+        </label>
+      ))}
     </div>
   );
 }

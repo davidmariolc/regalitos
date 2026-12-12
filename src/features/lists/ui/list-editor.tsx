@@ -108,7 +108,11 @@ export function ListEditor({ list }: { list: GiftList }) {
             <ListPreview list={details} />
           </div>
         )}
-        <ListActions details={details} list={list} saving={state !== "saved"} />
+        <ListActions
+          details={details}
+          hasUnsavedChanges={state !== "saved"}
+          list={list}
+        />
       </div>
     </div>
   );

@@ -51,7 +51,7 @@ const actions = {
     name: "Nombre de la lista",
     preview: "Vista previa",
     activate: "Activar lista",
-    share: "Compartir resumen",
+    share: "Copiar resumen para compartir",
     customize: "Personalizar",
     other: "Para otra persona",
     close: "Cerrar lista",
@@ -68,7 +68,7 @@ const actions = {
     name: "List name",
     preview: "Preview",
     activate: "Activate list",
-    share: "Share summary",
+    share: "Copy summary to share",
     customize: "Customize",
     other: "For someone else",
     close: "Close list",
@@ -113,7 +113,11 @@ for (const locale of ["es", "en"] as const) {
     await button(customize).click();
     await page.getByLabel(other).check();
     await button(preview).click();
+    await page.context().grantPermissions(["clipboard-write"]);
     await button(share).click();
+    await expect(
+      page.getByText(locale === "es" ? "Texto copiado." : "Text copied.")
+    ).toBeVisible();
     await button(customize).click();
     await expect(page.getByLabel(other)).toBeDisabled();
     await button(close).click();
@@ -197,4 +201,72 @@ test("el límite de 20 listas activas conserva el borrador en ambos idiomas", as
     page.getByRole("heading", { name: "Active lists · 20" })
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Drafts · 1" })).toBeVisible();
+
+  const link = (label: string) => page.getByRole("link", { name: label });
+  await link("Fiesta 20").click();
+  await button(actions.en.close).click();
+  await expect(button(actions.en.reopen)).toBeVisible();
+  await link(actions.en.title).click();
+  await link("Fiesta 21").click();
+  await button(actions.en.activate).click();
+  await expect(button(actions.en.close)).toBeVisible();
+  await link(actions.en.title).click();
+  await link("Fiesta 20").click();
+  await button(actions.en.reopen).click();
+  await expect(warning).toContainText("20 active lists");
+  await link("Español").click();
+  await button(actions.es.reopen).click();
+  await expect(warning).toContainText("20 listas activas");
+
+  await link(title).click();
+  await link("Fiesta 21").click();
+  await button(actions.es.archive).click();
+  await expect(button(actions.es.restore)).toBeVisible();
+  await link(title).click();
+  await link("Fiesta 20").click();
+  await button(actions.es.reopen).click();
+  await expect(button(close)).toBeVisible();
+  await link(title).click();
+  await link("Fiesta 21").click();
+  await button(actions.es.restore).click();
+  await expect(warning).toContainText("20 listas activas");
+  await link("English").click();
+  await button(actions.en.restore).click();
+  await expect(warning).toContainText("20 active lists");
+});
+
+test("otra pestaña no sobrescribe campos al avanzar ni fija una modalidad distinta", async ({
+  page,
+}) => {
+  await login(page, "es");
+  await page.getByRole("button", { name: "Crear lista" }).click();
+  const name = page.getByLabel("Nombre de la lista");
+  const preview = page.getByRole("button", { name: "Vista previa" });
+  await name.fill("Primera");
+  await preview.click();
+  await page.getByRole("button", { name: "Activar lista" }).click();
+  await expect(
+    page.getByRole("button", { name: "Cerrar lista" })
+  ).toBeVisible();
+  const other = await page.context().newPage();
+  await other.goto(page.url());
+  await other.getByRole("button", { name: "Personalizar" }).click();
+  await other.getByLabel("Nombre de la lista").fill("Segunda");
+  await other.getByLabel("Para otra persona").check();
+  await expect(other.getByText("Guardado", { exact: true })).toBeVisible();
+  await page.bringToFront();
+  await page.context().grantPermissions(["clipboard-write"]);
+  await page
+    .getByRole("button", { name: "Copiar resumen para compartir" })
+    .click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "La modalidad cambió"
+  );
+  await page.getByRole("button", { name: "Regalos" }).click();
+  await expect(page.getByText("Guardado", { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Personalizar" }).click();
+  await expect(name).toHaveValue("Segunda");
+  await expect(page.getByLabel("Para otra persona")).toBeChecked();
+  await expect(page.getByLabel("Para mí")).toBeEnabled();
 });

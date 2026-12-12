@@ -1,12 +1,12 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
-import { z } from "zod";
+
 import {
   accountClient,
   verifiedCreator,
 } from "@/features/account/data/supabase";
-import { listSchema } from "../domain/list";
+import { listId, listSchema } from "../domain/list";
 
 export async function creatorLists() {
   const client = await accountClient();
@@ -24,11 +24,14 @@ export async function myLists() {
   return error ? null : listSchema.array().parse(data);
 }
 
-export async function getList(id: string) {
-  const lists = await creatorLists();
-  if (!z.uuid().safeParse(id).success) {
+export async function getList(
+  id: string,
+  source?: Awaited<ReturnType<typeof creatorLists>>
+) {
+  if (!listId.safeParse(id).success) {
     notFound();
   }
+  const lists = source ?? (await creatorLists());
   const { data, error } = await lists.select().eq("id", id).maybeSingle();
   if (error) {
     return null;

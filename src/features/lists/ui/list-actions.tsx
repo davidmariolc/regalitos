@@ -1,45 +1,10 @@
 import { useTranslations } from "next-intl";
 import { AlertDialog } from "radix-ui";
-import { useActionState, useCallback, useState } from "react";
+import { useActionState } from "react";
 import { Button } from "@/shared/ui/button";
 import { manageList } from "../actions";
 import type { GiftList, ListDetails } from "../domain/list";
-
-function ShareSummary({ details }: { details: ListDetails }) {
-  const t = useTranslations("Lists");
-  const [result, setResult] = useState("");
-  const summary = [
-    details.name,
-    details.event_date,
-    details.welcome,
-    details.description,
-  ]
-    .filter(Boolean)
-    .join("\n");
-  const copy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(summary);
-      setResult("copied");
-    } catch {
-      setResult("manual");
-    }
-  }, [summary]);
-  return (
-    <div className="grid gap-3">
-      <label className="grid gap-2 font-bold">
-        {t("summary")}
-        <textarea
-          className="border-input rounded-xl border p-3 font-normal"
-          readOnly
-          rows={3}
-          value={summary}
-        />
-      </label>
-      <Button onClick={copy}>{t("copy")}</Button>
-      {result !== "" && <p role="status">{t(result)}</p>}
-    </div>
-  );
-}
+import { transitions } from "../domain/list";
 
 function DeleteList({
   action,
@@ -91,24 +56,44 @@ function DeleteList({
 export function ListActions({
   list,
   details,
-  saving,
+  hasUnsavedChanges,
 }: {
   list: GiftList;
   details: ListDetails;
-  saving: boolean;
+  hasUnsavedChanges: boolean;
 }) {
   const t = useTranslations("Lists");
+  const allowed = transitions(list);
   const [error, action, pending] = useActionState(
-    manageList.bind(null, list.id),
+    async (_previous: string, form: FormData) => {
+      const sharing = form.get("action") === "share";
+      if (sharing) {
+        const summary = [
+          details.name,
+          details.event_date,
+          details.welcome,
+          details.description,
+        ]
+          .filter(Boolean)
+          .join("\n");
+        try {
+          await navigator.clipboard.writeText(summary);
+        } catch {
+          return "copyFailed";
+        }
+      }
+      const result = await manageList(list.id, form);
+      return sharing && !result ? "copied" : result;
+    },
     ""
   );
   const preview = details.step === "preview";
   return (
     <fieldset
       className="border-border mt-6 grid gap-4 border-t pt-5"
-      disabled={saving || pending}
+      disabled={hasUnsavedChanges || pending}
     >
-      {preview && list.status === "draft" && (
+      {preview && !!allowed.activate && (
         <>
           {!details.name.trim() && <p>{t("required")}</p>}
           <form action={action}>
@@ -124,46 +109,44 @@ export function ListActions({
           </form>
         </>
       )}
-      {preview &&
-        list.status === "active" &&
-        (list.mode_locked ? (
-          <ShareSummary details={details} />
-        ) : (
-          <form action={action} className="grid gap-3">
+      {preview && !!allowed.share && (
+        <form action={action} className="grid gap-3">
+          {!list.mode_locked && (
             <p>{t("shareHint", { mode: t(details.mode) })}</p>
-            <Button name="action" type="submit" value="share">
-              {t("share")}
-            </Button>
-          </form>
-        ))}
-      {error !== "" && (
+          )}
+          <input name="mode" type="hidden" value={details.mode} />
+          <Button name="action" type="submit" value="share">
+            {t("share")}
+          </Button>
+          {error === "copied" && <p role="status">{t("copied")}</p>}
+        </form>
+      )}
+      {error !== "" && error !== "copied" && (
         <p className="text-destructive font-bold" role="alert">
           {t(error)}
         </p>
       )}
       <div className="flex flex-wrap justify-between gap-2">
         <form action={action} className="flex flex-wrap gap-2">
-          {list.status === "active" && (
-            <Button name="action" type="submit" value="close" variant="ghost">
-              {t("close")}
-            </Button>
-          )}
-          {list.status === "closed" && (
-            <Button name="action" type="submit" value="reopen" variant="ghost">
-              {t("reopen")}
-            </Button>
-          )}
-          {list.status === "archived" ? (
-            <Button name="action" type="submit" value="restore">
-              {t("restore")}
-            </Button>
-          ) : (
-            <Button name="action" type="submit" value="archive" variant="ghost">
-              {t("archive")}
-            </Button>
+          {(["close", "reopen", "restore", "archive"] as const).map((key) =>
+            allowed[key] ? (
+              <Button
+                key={key}
+                name="action"
+                type="submit"
+                value={key}
+                variant={key === "restore" ? "default" : "ghost"}
+              >
+                {t(key)}
+              </Button>
+            ) : null
           )}
         </form>
-        <DeleteList action={action} error={error} pending={pending} />
+        <DeleteList
+          action={action}
+          error={error === "copied" ? "" : error}
+          pending={pending}
+        />
       </div>
     </fieldset>
   );
