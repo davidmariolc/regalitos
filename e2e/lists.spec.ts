@@ -332,11 +332,29 @@ test("el creador corrige una imagen inválida y conserva la imagen al recargar",
     page.getByText("Elige una imagen válida", { exact: false })
   ).toBeVisible();
   await input.setInputFiles({
-    name: "foto.png",
+    name: "empty.png",
     mimeType: "image/png",
-    buffer: await button("Guardar regalo").screenshot(),
+    buffer: Buffer.alloc(0),
   });
   await button("Guardar regalo").click();
+  await expect(
+    page.getByText("Elige una imagen válida", { exact: false })
+  ).toBeVisible();
+  const photo = Buffer.alloc(5 * 1024 * 1024);
+  (await button("Guardar regalo").screenshot()).copy(photo);
+  await input.setInputFiles({
+    name: "foto.png",
+    mimeType: "image/png",
+    buffer: photo,
+  });
+  const upload = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" && !!request.headers()["next-action"]
+  );
+  await button("Guardar regalo").click();
+  const size = Number(await (await upload).headerValue("content-length"));
+  expect(size).toBeGreaterThan(0);
+  expect(size).toBeLessThan(4_500_000);
   await expect(page.getByText("Libro", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.locator("article img")).toHaveJSProperty("complete", true);

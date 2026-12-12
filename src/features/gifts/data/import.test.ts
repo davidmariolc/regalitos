@@ -129,3 +129,11 @@ test("recupera la imagen relativa y el nombre de Product sin inventar moneda", a
   expect(result?.photo?.length).toBeGreaterThan(0);
   expect(result?.price).toBeUndefined();
 });
+
+test("el precio estimado y la moneda proceden de una misma oferta", () => {
+  expect(
+    metadata(`<meta property="product:price:amount" content="75">
+ <meta property="product:price:currency" content="PEN">
+ <script type="application/ld+json">{"@type":"Product","offers":{"price":"20"}}</script>`)
+  ).toMatchObject({ price: 75, currency: "PEN" });
+});

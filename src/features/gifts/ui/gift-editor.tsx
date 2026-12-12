@@ -8,8 +8,43 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { saveGift, suggestGift } from "../actions";
 import type { SavedGift } from "../domain/gift";
-import { maxImageBytes, priorities } from "../domain/gift";
+import {
+  currencies,
+  defaultQuantity,
+  maxImageBytes,
+  priorities,
+} from "../domain/gift";
 
+// Dejar margen para el formulario dentro del límite de petición de Vercel.
+// El servidor vuelve a decodificar y validar la imagen recibida.
+async function prepareUpload(file: File) {
+  if (file.size <= 4_000_000) {
+    return file;
+  }
+  if (
+    file.size > maxImageBytes ||
+    !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+  ) {
+    return null;
+  }
+  const image = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
+    canvas.width = Math.max(1, Math.round(image.width * scale));
+    canvas.height = Math.max(1, Math.round(image.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) {
+      return null;
+    }
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.92)
+    );
+  } finally {
+    image.close();
+  }
+}
 const selectStyle = "border-input block h-12 w-full rounded-xl border px-3";
 type Notice =
   | NonNullable<Awaited<ReturnType<typeof saveGift>>>
@@ -89,13 +124,19 @@ export function GiftEditor({
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
+      setBusy(true);
       if (photo) {
-        form.set("photo", photo);
+        const upload = await prepareUpload(photo).catch(() => null);
+        if (!upload) {
+          setBusy(false);
+          setNotice("badImage");
+          return;
+        }
+        form.set("photo", upload);
       }
       if (photo === null) {
         form.set("remove", "true");
       }
-      setBusy(true);
       const error = await saveGift(list, gift?.id ?? null, form).catch(
         () => "error" as const
       );
@@ -142,7 +183,7 @@ export function GiftEditor({
           <label>
             {t("quantity")}
             <Input
-              defaultValue={gift?.quantity ?? 1}
+              defaultValue={gift?.quantity ?? defaultQuantity}
               max={2_147_483_647}
               min={1}
               name="quantity"
@@ -178,8 +219,9 @@ export function GiftEditor({
           <label>
             {t("currency")}
             <select className={selectStyle} {...register("currency")}>
-              <option>PEN</option>
-              <option>USD</option>
+              {currencies.options.map((code) => (
+                <option key={code}>{code}</option>
+              ))}
             </select>
           </label>
         </div>

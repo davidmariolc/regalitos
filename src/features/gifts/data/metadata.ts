@@ -1,6 +1,7 @@
 import type { DefaultTreeAdapterMap } from "parse5";
 import { parse } from "parse5";
 import { z } from "zod";
+import { currencies } from "../domain/gift";
 
 const offer = z.object({
   price: z.union([z.string(), z.number()]).optional(),
@@ -86,22 +87,29 @@ function extract(html: string) {
 }
 export function metadata(html: string) {
   const { item, tags } = extract(html);
-  const price = String(
-    item?.offers?.price ??
-      tags.get("product:price:amount") ??
-      tags.get("og:price:amount") ??
-      ""
-  );
-  const currency = (
-    item?.offers?.priceCurrency ??
-    tags.get("product:price:currency") ??
-    tags.get("og:price:currency")
-  )?.toUpperCase();
-  return {
+
+  const offers = [
+    item?.offers,
+    ...["product", "og"].map((key) => ({
+      price: tags.get(`${key}:price:amount`),
+      priceCurrency: tags.get(`${key}:price:currency`),
+    })),
+  ];
+  const details = {
     name: (item?.name || tags.get("og:title"))?.trim().slice(0, 250),
     image: item?.image || tags.get("og:image"),
-    ...((currency === "PEN" || currency === "USD") && amount.test(price)
-      ? { price: Number(price), currency }
-      : {}),
   };
+  for (const candidate of offers) {
+    const currency = currencies.safeParse(
+      candidate?.priceCurrency?.toUpperCase()
+    );
+    if (currency.success && amount.test(String(candidate?.price))) {
+      return {
+        ...details,
+        price: Number(candidate?.price),
+        currency: currency.data,
+      };
+    }
+  }
+  return { ...details, price: undefined, currency: undefined };
 }

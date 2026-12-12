@@ -5,7 +5,7 @@ import { z } from "zod";
 import { creatorClient, getList } from "@/features/lists/data/lists";
 import { removeImage, uploadImage } from "./data/gifts";
 import { importGift } from "./data/import";
-import { giftDetails, shopLink } from "./domain/gift";
+import { defaultQuantity, giftDetails, shopLink } from "./domain/gift";
 
 export async function suggestGift(list: string, link: string) {
   const result = shopLink.safeParse(link);
@@ -43,7 +43,7 @@ function parseGift(form: FormData) {
   const values = Object.fromEntries(form);
   return giftDetails.safeParse({
     ...values,
-    quantity: Number(values.quantity ?? 1),
+    quantity: Number(values.quantity ?? defaultQuantity),
     price: values.price ? Number(values.price) : null,
     priority: values.priority || null,
   });
@@ -79,7 +79,7 @@ export async function saveGift(
   }
   const old = previous?.image_id ?? null;
   const file = form.get("photo");
-  const uploaded = file instanceof File && file.size > 0;
+  const uploaded = file instanceof File;
   const image = uploaded
     ? await uploadImage(list, file).catch(() => null)
     : null;

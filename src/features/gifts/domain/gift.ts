@@ -15,6 +15,7 @@ export type DemoGift = z.infer<typeof demoGifts>[number];
 
 export const maxImageBytes = 5 * 1024 * 1024;
 
+export const currencies = z.enum(["PEN", "USD"]);
 export const priorities = ["love", "like", "nice"] as const;
 export const shopLink = z
   .url({ protocol: /^https?$/u, normalize: true })
@@ -35,7 +36,7 @@ export const giftDetails = giftSchema.extend({
     .max(9_999_999_999.99)
     .multipleOf(0.01)
     .nullable(),
-  currency: z.enum(["PEN", "USD"]),
+  currency: currencies,
   priority: z.enum(priorities).nullable(),
   link: z.union([z.literal(""), shopLink]),
 });
