@@ -6,8 +6,10 @@ import { routing } from "@/i18n/routing";
 
 const localize = createMiddleware(routing);
 
+const privatePage = /^\/(?:[a-z]{2}\/)?(?:account|lists)(?:\/|$)/u;
+
 export default async function proxy(request: NextRequest) {
-  if (!request.nextUrl.pathname.endsWith("/account")) {
+  if (!privatePage.test(request.nextUrl.pathname)) {
     return localize(request);
   }
   const updates: Parameters<SetAllCookies>[0] = [];

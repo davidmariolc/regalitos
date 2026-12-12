@@ -1,10 +1,17 @@
 # Regalitos
 
-[Entrega 02](https://github.com/davidmariolc/regalitos/issues/3) del
+[Entrega 03](https://github.com/davidmariolc/regalitos/issues/4) del
 [PRD de Regalitos](https://github.com/davidmariolc/regalitos/issues/1).
 Los invitados pueden usar la lista de ejemplo sin cuenta. La demo simula
 el guardado y conserva los regalos en la pestaña al cambiar de idioma.
 «Mi cuenta» permite iniciar sesión con Google, cerrarla y eliminar la cuenta.
+
+Desde «Mi cuenta» abre «Mis listas» (`/es/lists` o `/en/lists`). Al crear una
+lista se guarda un borrador en Supabase. La pestaña conserva los cambios
+pendientes durante una recarga. Puedes elegir una portada ilustrada, pasar
+por «Regalos» y activar la lista desde «Vista previa». Al compartir el
+resumen de texto se fija la modalidad. El alta de regalos y los enlaces
+privados se completan en las entregas 4 y 5.
 
 ## Desarrollo local
 
@@ -50,7 +57,7 @@ pnpm test:e2e
   compilación de producción en `127.0.0.1:3100` y prueba escritorio y móvil.
   Repite `pnpm build` tras modificar la aplicación. Las pruebas usan el SDK
   real y un servidor HTTP de prueba en el puerto 3101 que simula Supabase
-  Auth y el consentimiento de Google sin usar credenciales reales.
+  Auth, el consentimiento de Google y la API de listas sin credenciales reales.
 - El trabajo `accounts` de CI prueba las políticas RLS y el borrado en una
   [base de Supabase local](supabase/README.md) con Docker.
 
@@ -60,6 +67,9 @@ pnpm test:e2e
   los estilos globales de Tailwind.
 - `src/features/account` contiene las acciones del servidor, el acceso a
   Supabase y la interfaz de cuenta.
+- `src/features/lists` contiene el panel, el editor con guardado automático
+  y las acciones de listas. Las reglas de acceso, la modalidad fija y el
+  límite de activas también se aplican en PostgreSQL.
 - `src/features/gifts` separa el formulario y la lista en `ui`, las reglas
   de Zod en `domain` y los datos de ejemplo en `data`.
 - `src/shared/ui` contiene los componentes de shadcn/ui adaptados al proyecto.

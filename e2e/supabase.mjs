@@ -1,6 +1,7 @@
 // Contrato HTTP mínimo de Supabase Auth. El SDK y el intercambio PKCE son reales.
 import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
+import { listRequest } from "./lists.mjs";
 
 const sessions = new Map();
 const codes = new Map();
@@ -48,6 +49,14 @@ async function exchange(request) {
   };
 }
 
+function isGoogleRequest(pathname, searchParams) {
+  return (
+    pathname === "/auth/v1/authorize" &&
+    searchParams.get("provider") === "google" &&
+    searchParams.get("code_challenge_method") === "s256"
+  );
+}
+
 createServer(async (request, response) => {
   const { pathname, searchParams } = new URL(
     request.url,
@@ -59,11 +68,7 @@ createServer(async (request, response) => {
     response.end("{}");
     return;
   }
-  if (
-    pathname === "/auth/v1/authorize" &&
-    searchParams.get("provider") === "google" &&
-    searchParams.get("code_challenge_method") === "s256"
-  ) {
+  if (isGoogleRequest(pathname, searchParams)) {
     const callback = new URL(searchParams.get("redirect_to"));
     const code = randomUUID();
     codes.set(code, searchParams.get("code_challenge"));
@@ -80,6 +85,10 @@ createServer(async (request, response) => {
       response.end(JSON.stringify(session));
       return;
     }
+  }
+  if (pathname === "/rest/v1/gift_lists" && sessions.has(token)) {
+    await listRequest(request, response, searchParams, sessions.get(token));
+    return;
   }
   if (pathname === "/auth/v1/user" && sessions.has(token)) {
     response.end(JSON.stringify(sessions.get(token)));

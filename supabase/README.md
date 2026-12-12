@@ -1,4 +1,4 @@
-# Cuentas de Regalitos
+# Cuentas y listas de Regalitos
 
 Usa Docker y la CLI de Supabase 3.6.0. Para probar la migración en una base
 local nueva y verificar el aislamiento de dos cuentas con pgTAP, ejecuta
@@ -39,5 +39,17 @@ Si ya tienes la base local, aplica primero las migraciones pendientes con
 Auth conserva el correo y el perfil. La tabla `accounts` solo contiene el
 identificador y la fecha de alta. Al confirmar la eliminación se cierran
 las sesiones, se borra el usuario en Auth y la clave foránea elimina su
-cuenta. Cuando se añadan listas y reservas habrá que integrar el borrado
-de sus datos y los avisos a invitados antes de perder los destinatarios.
+cuenta y sus listas. Cuando se añadan reservas habrá que integrar los avisos
+a invitados antes de perder los destinatarios.
+
+## Listas de regalos
+
+Aplica la migración de `gift_lists` antes de usar «Mis listas». Solo el
+creador tiene acceso a sus filas con su sesión de Google. Archivar conserva
+el estado anterior en `archived_from`. Al restaurar una lista que estaba
+activa se vuelve a comprobar el límite de 20 por creador.
+
+La primera acción de compartir fija `mode_locked` de forma irreversible.
+Al incorporar el enlace privado, conserva este bloqueo incluso si el enlace
+se desactiva o sustituye. Este indicador no cuenta visitas de invitados ni
+determina la métrica de listas compartidas.

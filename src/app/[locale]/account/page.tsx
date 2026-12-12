@@ -48,6 +48,13 @@ export default async function Account({
       {(status === "logoutFailed" || status === "deleteFailed") && (
         <p role="alert">{t(status)}</p>
       )}
+      <Link
+        className="text-primary-hover font-extrabold hover:underline"
+        href="/lists"
+        prefetch={false}
+      >
+        {t("lists")}
+      </Link>
       <form action={signOut}>
         <Button className="w-full" type="submit">
           {t("logout")}

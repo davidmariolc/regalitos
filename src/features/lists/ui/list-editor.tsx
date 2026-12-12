@@ -1,0 +1,115 @@
+"use client";
+import { ArrowLeft, Check, Gift } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { MouseEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useRouter } from "@/i18n/navigation";
+import { Button } from "@/shared/ui/button";
+import type { GiftList } from "../domain/list";
+import { steps } from "../domain/list";
+import { ListActions } from "./list-actions";
+import { ListPreview } from "./list-preview";
+import { Personalization } from "./personalization";
+import { useAutosave } from "./use-autosave";
+
+export function ListEditor({ list }: { list: GiftList }) {
+  const t = useTranslations("Lists");
+  const { details, edit, state } = useAutosave(list);
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (leaving && state === "saved") {
+      router.push("/lists");
+    }
+  }, [leaving, state, router]);
+  const back = useCallback(
+    (event: { preventDefault: () => void }) => {
+      if (state === "saving") {
+        event.preventDefault();
+        setLeaving(true);
+      }
+    },
+    [state]
+  );
+  const retry = useCallback(() => {
+    edit({});
+  }, [edit]);
+  const selectStep = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      const step = steps.find((value) => value === event.currentTarget.value);
+      if (step) {
+        edit({ step });
+      }
+    },
+    [edit]
+  );
+  return (
+    <div className="mx-auto max-w-3xl">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          className="inline-flex min-h-11 items-center gap-2 font-extrabold hover:underline"
+          href="/lists"
+          onNavigate={back}
+          prefetch={false}
+        >
+          <ArrowLeft aria-hidden className="size-4" />
+          {t("title")}
+        </Link>
+        <div
+          className="text-muted-foreground flex items-center gap-2 text-sm font-bold"
+          role="status"
+        >
+          {state === "saved" && <Check aria-hidden className="size-4" />}
+          {t(state)}
+          {state === "failed" && (
+            <Button onClick={retry} variant="ghost">
+              {t("retry")}
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="border-border mt-3 rounded-[2rem] border bg-white p-5 shadow-sm sm:p-8">
+        <p className="text-primary-hover text-sm font-extrabold">
+          {t(`status.${list.status}`)}
+        </p>
+        <h1 className="mt-1 text-3xl font-black wrap-anywhere">
+          {details.name.trim() || t("untitled")}
+        </h1>
+        <div className="bg-background my-6 grid grid-cols-3 gap-1 rounded-2xl p-1">
+          {steps.map((step) => (
+            <button
+              aria-current={details.step === step ? "step" : undefined}
+              className="hover:bg-accent aria-current:bg-accent aria-current:text-primary-hover min-h-12 cursor-pointer rounded-xl px-1 text-sm font-extrabold sm:text-base"
+              key={step}
+              onClick={selectStep}
+              type="button"
+              value={step}
+            >
+              {t(step)}
+            </button>
+          ))}
+        </div>
+        <h2 className="sr-only">{t(details.step)}</h2>
+        {details.step === "customize" && (
+          <Personalization
+            details={details}
+            locked={list.mode_locked}
+            onEdit={edit}
+          />
+        )}
+        {details.step === "gifts" && (
+          <div className="grid justify-items-center gap-3 py-8 text-center font-bold">
+            <Gift aria-hidden className="text-primary size-10" />
+            {t("coming")}
+          </div>
+        )}
+        {details.step === "preview" && (
+          <div className="border-border overflow-hidden rounded-3xl border">
+            <ListPreview list={details} />
+          </div>
+        )}
+        <ListActions details={details} list={list} saving={state !== "saved"} />
+      </div>
+    </div>
+  );
+}
