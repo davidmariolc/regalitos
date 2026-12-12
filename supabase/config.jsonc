@@ -1,0 +1,23 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "regalitos",
+  "api": { "auto_expose_new_tables": false },
+  "db": { "major_version": 17 },
+  "auth": {
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": [
+      "http://localhost:3000/es/auth/callback",
+      "http://localhost:3000/en/auth/callback"
+    ],
+    "enable_anonymous_sign_ins": false,
+    "email": { "enabled": false },
+    "sms": { "enabled": false },
+    "external": {
+      "google": {
+        "enabled": true,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+      }
+    }
+  }
+}

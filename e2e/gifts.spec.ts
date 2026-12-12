@@ -36,16 +36,25 @@ test("el creador agrega un regalo a la lista de ejemplo", async ({
     .getByRole("listitem")
     .filter({ hasText: "Libro de cocina" });
   await expect(gift).toContainText(labels.units);
+  await page
+    .getByRole("link", { name: locale === "en" ? "Español" : "English" })
+    .click();
+  await expect(gift).toContainText(locale === "en" ? "2 unidades" : "2 units");
 });
 
-test("recuerda el idioma elegido al volver al inicio", async ({ page }) => {
+test("recuerda el idioma elegido al volver al inicio", async ({
+  page,
+  context,
+}) => {
   await page.goto("/es");
   await page.getByRole("link", { name: "English" }).click();
   await expect(
     page.getByRole("heading", { name: "My birthday" })
   ).toBeVisible();
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.close();
+  const reopened = await context.newPage();
+  await reopened.goto("/");
+  await expect(reopened.locator("html")).toHaveAttribute("lang", "en");
 });
 
 test("un envío anterior no cierra el formulario recién abierto", async ({

@@ -6,7 +6,7 @@
     "heading": "Gifts",
     "add": "Add gift",
     "close": "Close",
-    "notice": "Changes disappear when you reload the page.",
+    "notice": "Changes are saved only in this tab.",
     "name": "Gift name",
     "quantity": "Desired quantity",
     "invalidQuantity": "Enter a whole number greater than zero.",
@@ -20,5 +20,24 @@
     "love": "I’d love it!",
     "like": "I’d like it",
     "nice": "That’d be great"
+  },
+  "Account": {
+    "account": "My account",
+    "login": "Sign in",
+    "google": "Continue with Google",
+    "settings": "Account settings",
+    "intro": "Use your Google account to manage your gift lists. If you received a link, you can open it without signing in.",
+    "cancelled": "You cancelled sign-in. You can try again.",
+    "failed": "We couldn’t sign you in. Please try again.",
+    "back": "Back to home",
+    "logout": "Sign out",
+    "logoutFailed": "We couldn’t sign you out. Please try again.",
+    "delete": "Delete account",
+    "confirmTitle": "Delete your account?",
+    "warning": "Your Regalitos account ({email}) and personal data will be deleted. You can’t undo this action.",
+    "confirm": "Permanently delete my account",
+    "cancel": "Cancel",
+    "deleted": "Your account has been deleted.",
+    "deleteFailed": "We couldn’t delete your account. Please try again."
   }
 }

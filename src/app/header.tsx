@@ -1,0 +1,49 @@
+"use client";
+import { Gift, Globe2, UserRound } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { Link, usePathname } from "@/i18n/navigation";
+
+export function Header() {
+  const path = usePathname();
+  const targetLocale = useLocale() === "en" ? "es" : "en";
+  const t = useTranslations("Account");
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-1 py-5 md:py-7">
+      <Link
+        className="flex items-center gap-1.5 text-xl font-black tracking-tight sm:text-3xl"
+        href="/"
+      >
+        <Gift
+          aria-hidden="true"
+          className="text-primary size-7 sm:size-9"
+          strokeWidth={2.5}
+        />
+        Regalitos
+      </Link>
+      <nav className="flex items-center gap-1 text-sm font-extrabold sm:gap-3">
+        <Link
+          className="hover:bg-accent flex min-h-11 items-center gap-2 rounded-full px-2 sm:px-3"
+          href={path}
+          locale={targetLocale}
+          prefetch={false}
+        >
+          <Globe2 aria-hidden="true" className="size-5" />
+          <span lang={targetLocale}>
+            {targetLocale === "es" ? "Español" : "English"}
+          </span>
+        </Link>
+        {path === "/" && (
+          <Link
+            aria-label={t("account")}
+            className="bg-accent text-primary-hover hover:bg-primary flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full hover:text-white sm:px-4"
+            href="/account"
+            prefetch={false}
+          >
+            <UserRound aria-hidden="true" className="size-5" />
+            <span className="hidden sm:inline">{t("account")}</span>
+          </Link>
+        )}
+      </nav>
+    </header>
+  );
+}

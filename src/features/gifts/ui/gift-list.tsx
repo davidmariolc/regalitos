@@ -5,9 +5,14 @@ import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
-import { addDemoGift, samples } from "../data/demo";
+import {
+  addDemoGift,
+  readDemoGifts,
+  samples,
+  saveDemoGifts,
+} from "../data/demo";
 import type { Gift, GiftPriority } from "../domain/gift";
 import { GiftForm } from "./gift-form";
 
@@ -61,6 +66,18 @@ export function GiftList() {
   const [dialogId, setDialogId] = useState<number | null>(null);
   const [added, setAdded] = useState<(Gift & { id: number })[]>([]);
   const prefersReducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    const gifts = readDemoGifts();
+    nextId.current = gifts.reduce((max, gift) => Math.max(max, gift.id), 0);
+    setAdded(gifts);
+  }, []);
+
+  useEffect(() => {
+    if (added.length) {
+      saveDemoGifts(added);
+    }
+  }, [added]);
 
   const changeDialog = useCallback((open: boolean) => {
     if (!open) {

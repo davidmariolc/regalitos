@@ -1,0 +1,57 @@
+import "server-only";
+import type { CookieMethodsServer } from "@supabase/ssr";
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
+import { cookies } from "next/headers";
+
+export function supabaseForRequest(store: CookieMethodsServer) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
+  if (!(url && key)) {
+    return null;
+  }
+  return createServerClient(url, key, {
+    cookieOptions: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.SITE_URL?.startsWith("https://"),
+    },
+    cookies: store,
+  });
+}
+
+export async function accountClient() {
+  const store = await cookies();
+  return supabaseForRequest({
+    getAll: () => store.getAll(),
+    setAll: (changes) => {
+      for (const { name, value, options } of changes) {
+        store.set(name, value, options);
+      }
+    },
+  });
+}
+
+export async function currentCreator() {
+  const store = await cookies();
+  // El proxy se ocupa de renovar las cookies antes de renderizar la página.
+  const client = supabaseForRequest({
+    getAll: () => store.getAll(),
+    setAll: () => undefined,
+  });
+  const result = await client?.auth.getUser();
+  const user = result?.data.user;
+  return user?.app_metadata.provider === "google" ? user : null;
+}
+
+// Sin cookies del usuario. La clave de administración solo se usa para el borrado.
+export function accountAdmin() {
+  const url = process.env.SUPABASE_URL;
+  const secret = process.env.SUPABASE_SECRET_KEY;
+  if (!(url && secret)) {
+    return null;
+  }
+  return createClient(url, secret, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  }).auth.admin;
+}

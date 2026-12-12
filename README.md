@@ -1,10 +1,10 @@
 # Regalitos
 
-Base de la [entrega 01](https://github.com/davidmariolc/regalitos/issues/2) del
+[Entrega 02](https://github.com/davidmariolc/regalitos/issues/3) del
 [PRD de Regalitos](https://github.com/davidmariolc/regalitos/issues/1).
-La demo permite agregar regalos a una lista de cumpleaños. El guardado simula
-latencia y los cambios solo viven en la página actual. Al recargar o cambiar
-de idioma se vuelve a la lista de ejemplo.
+Los invitados pueden usar la lista de ejemplo sin cuenta. La demo simula
+el guardado y conserva los regalos en la pestaña al cambiar de idioma.
+«Mi cuenta» permite iniciar sesión con Google, cerrarla y eliminar la cuenta.
 
 ## Desarrollo local
 
@@ -23,8 +23,8 @@ navegador. También puedes abrir `/es` o `/en` y usar el enlace de idioma.
 La preferencia se guarda en una cookie.
 
 La demo usa una fuente local y no requiere cuentas, variables de entorno ni
-servicios externos. Guarda cualquier configuración privada futura en
-`.env.local`, excluido de Git.
+servicios externos. Para activar las cuentas sigue la
+[guía de Supabase y Google](supabase/README.md).
 
 ## Validación
 
@@ -48,12 +48,18 @@ pnpm test:e2e
 - Playwright necesita Chromium. En Linux puedes añadir `--with-deps` al
   comando de instalación como hace CI. `pnpm test:e2e` arranca y detiene la
   compilación de producción en `127.0.0.1:3100` y prueba escritorio y móvil.
-  Repite `pnpm build` tras modificar la aplicación.
+  Repite `pnpm build` tras modificar la aplicación. Las pruebas usan el SDK
+  real y un servidor HTTP de prueba en el puerto 3101 que simula Supabase
+  Auth y el consentimiento de Google sin usar credenciales reales.
+- El trabajo `accounts` de CI prueba las políticas RLS y el borrado en una
+  [base de Supabase local](supabase/README.md) con Docker.
 
 ## Organización
 
 - `src/app` contiene las rutas del App Router, la composición de página y
   los estilos globales de Tailwind.
+- `src/features/account` contiene las acciones del servidor, el acceso a
+  Supabase y la interfaz de cuenta.
 - `src/features/gifts` separa el formulario y la lista en `ui`, las reglas
   de Zod en `domain` y los datos de ejemplo en `data`.
 - `src/shared/ui` contiene los componentes de shadcn/ui adaptados al proyecto.

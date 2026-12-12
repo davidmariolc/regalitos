@@ -6,7 +6,7 @@
     "heading": "Regalos",
     "add": "Agregar regalo",
     "close": "Cerrar",
-    "notice": "Los cambios se borran al recargar la página.",
+    "notice": "Los cambios solo se guardan en esta pestaña.",
     "name": "Nombre del regalo",
     "quantity": "Cantidad deseada",
     "invalidQuantity": "Escribe un número entero mayor que cero.",
@@ -20,5 +20,24 @@
     "love": "¡Me encantaría!",
     "like": "Me gustaría",
     "nice": "Sería genial"
+  },
+  "Account": {
+    "account": "Mi cuenta",
+    "login": "Iniciar sesión",
+    "google": "Continuar con Google",
+    "settings": "Configuración de cuenta",
+    "intro": "Usa tu cuenta de Google para administrar tus listas. Si recibiste un enlace, puedes abrirlo sin iniciar sesión.",
+    "cancelled": "Cancelaste el inicio de sesión. Puedes volver a intentarlo.",
+    "failed": "No pudimos iniciar sesión. Vuelve a intentarlo.",
+    "back": "Volver al inicio",
+    "logout": "Cerrar sesión",
+    "logoutFailed": "No pudimos cerrar la sesión. Vuelve a intentarlo.",
+    "delete": "Eliminar cuenta",
+    "confirmTitle": "¿Eliminar tu cuenta?",
+    "warning": "Se eliminarán tu cuenta de Regalitos ({email}) y tus datos personales. Esta acción no se puede deshacer.",
+    "confirm": "Eliminar mi cuenta definitivamente",
+    "cancel": "Cancelar",
+    "deleted": "Tu cuenta se eliminó.",
+    "deleteFailed": "No pudimos eliminar tu cuenta. Vuelve a intentarlo."
   }
 }
