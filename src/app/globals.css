@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Nunito Variable", system-ui, sans-serif;
+  --color-background: #fffcf8;
+  --color-foreground: #352c42;
+  --color-muted-foreground: #6b6073;
+  --color-primary: #d12954;
+  --color-primary-hover: #b51a44;
+  --color-primary-foreground: #fff;
+  --color-accent: #ffe4e6;
+  --color-input: #918798;
+  --color-destructive: #b41631;
+  --color-ring: #2552bd;
+  --color-border: #eee7e5;
+}
+
+@layer base {
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ring);
+    outline-offset: 3px;
+  }
+}

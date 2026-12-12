@@ -1,0 +1,53 @@
+<svg
+  aria-hidden="true"
+  fill="none"
+  viewBox="0 0 320 190"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <ellipse cx="158" cy="166" fill="#bfdfd5" rx="70" ry="7" />
+  <g
+    stroke="#2b4350"
+    stroke-linejoin="round"
+    stroke-width="3.5"
+    transform="rotate(-12 160 95)"
+  >
+    <path
+      d="M94 116V87a66 66 0 1 1 132 0v29h-14V87a52 52 0 0 0-104 0v29Z"
+      fill="#79bda9"
+    />
+    <path d="M90 81c4-83 136-83 140 0l-22 2c-4-59-92-59-96 0Z" fill="#4fbea9" />
+    <path
+      d="M101 65c6-24 34-41 56-39"
+      stroke="#b3f5df"
+      stroke-linecap="round"
+      stroke-width="6"
+    />
+    <g id="ear">
+      <rect fill="#51bdad" height="56" rx="21" width="44" x="81" y="94" />
+      <rect fill="#307575" height="68" rx="12" width="25" x="105" y="88" />
+      <path
+        d="M115 99v40"
+        stroke="#59a699"
+        stroke-linecap="round"
+        stroke-width="5"
+      />
+      <path
+        d="M90 114q1-9 7-10"
+        stroke="#adf4d9"
+        stroke-linecap="round"
+        stroke-width="5"
+      />
+    </g>
+    <use href="#ear" transform="translate(320) scale(-1 1)" />
+  </g>
+  <g fill="#e89c23" stroke="#e89c23" stroke-linejoin="round" stroke-width="3">
+    <path d="M58 66V43l15-4v7l-15 4" />
+    <ellipse cx="53" cy="66" rx="6" ry="4" />
+    <path d="M259 119V96l14 4v6l-14-4" />
+    <ellipse cx="254" cy="119" rx="6" ry="4" />
+  </g>
+  <path
+    d="m73 127 3-8 3 8 8 3-8 3-3 8-3-8-8-3Zm170-85 4-10 3 10 9 3-9 3-3 10-4-10-9-3Z"
+    fill="#fff"
+  />
+</svg>

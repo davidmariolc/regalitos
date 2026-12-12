@@ -1,0 +1,24 @@
+{
+  "Gifts": {
+    "example": "Lista de ejemplo",
+    "title": "Mi cumpleaños",
+    "intro": "Prueba a agregar esos regalos que te harían ilusión.",
+    "heading": "Regalos",
+    "add": "Agregar regalo",
+    "close": "Cerrar",
+    "notice": "Los cambios se borran al recargar la página.",
+    "name": "Nombre del regalo",
+    "quantity": "Cantidad deseada",
+    "invalidQuantity": "Escribe un número entero mayor que cero.",
+    "pending": "Agregando…",
+    "required": "Escribe el nombre del regalo.",
+    "submit": "Agregar a la lista",
+    "units": "{count, plural, one {# unidad} other {# unidades}}",
+    "headphones": "Audífonos inalámbricos",
+    "camera": "Cámara instantánea",
+    "books": "Libros de aventuras",
+    "love": "¡Me encantaría!",
+    "like": "Me gustaría",
+    "nice": "Sería genial"
+  }
+}

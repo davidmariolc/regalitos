@@ -1,0 +1,21 @@
+<svg
+  aria-hidden="true"
+  fill="none"
+  viewBox="0 0 320 190"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <ellipse cx="160" cy="163" fill="#facbd0" rx="72" ry="8" />
+  <g stroke="#573545" stroke-linejoin="round" stroke-width="4">
+    <path
+      d="M160 61C75 69 134-22 160 61C186-22 245 69 160 61Z"
+      fill="#f45977"
+    />
+    <rect fill="#ffc458" height="91" rx="9" width="116" x="102" y="70" />
+    <rect fill="#ffde7c" height="31" rx="8" width="134" x="93" y="58" />
+    <path d="M148 58h24v103h-24Z" fill="#fa617d" />
+  </g>
+  <path
+    d="m66 69 4-12 4 12 11 4-11 4-4 12-4-12-11-4Zm183 47 4-11 3 11 11 4-11 4-3 11-4-11-10-4Z"
+    fill="#fff"
+  />
+</svg>

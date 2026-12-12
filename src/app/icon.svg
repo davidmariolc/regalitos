@@ -1,0 +1,15 @@
+<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+  <title>Regalitos</title>
+  <rect fill="#d12954" height="40" rx="12" width="40" />
+  <g
+    fill="none"
+    stroke="white"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="2.5"
+  >
+    <path d="M20 14C3 15 14-4 20 14C26-4 37 15 20 14V32" />
+    <rect height="6" rx="2" width="26" x="7" y="14" />
+    <path d="M10 20v10q0 2 2 2h16q2 0 2-2V20" />
+  </g>
+</svg>

@@ -1,0 +1,24 @@
+{
+  "Gifts": {
+    "example": "Sample list",
+    "title": "My birthday",
+    "intro": "Try adding a few gifts you’d love to receive.",
+    "heading": "Gifts",
+    "add": "Add gift",
+    "close": "Close",
+    "notice": "Changes disappear when you reload the page.",
+    "name": "Gift name",
+    "quantity": "Desired quantity",
+    "invalidQuantity": "Enter a whole number greater than zero.",
+    "pending": "Adding…",
+    "required": "Enter a gift name.",
+    "submit": "Add to list",
+    "units": "{count, plural, one {# unit} other {# units}}",
+    "headphones": "Wireless headphones",
+    "camera": "Instant camera",
+    "books": "Adventure books",
+    "love": "I’d love it!",
+    "like": "I’d like it",
+    "nice": "That’d be great"
+  }
+}

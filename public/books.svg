@@ -1,0 +1,45 @@
+<svg
+  aria-hidden="true"
+  fill="none"
+  viewBox="0 0 320 190"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <ellipse cx="161" cy="161" fill="#c5daf5" rx="91" ry="8" />
+  <g
+    stroke="#393a55"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3.5"
+  >
+    <g transform="rotate(5 160 110)">
+      <path d="M85 112h148v41H85c-26 0-26-41 0-41Z" fill="#ef7182" />
+      <path d="M87 119h144q-8 14 0 27H87c-17 0-17-27 0-27Z" fill="#fff4d9" />
+      <path d="M93 128h107m-59 9h66" stroke="#e0b490" stroke-width="2" />
+      <path d="M117 131h22v32l-11-7-11 7Z" fill="#f5be4f" />
+    </g>
+    <g transform="rotate(-5 160 98)">
+      <path d="M101 75h131c25 0 25 43 0 43H101Z" fill="#52b7af" />
+      <path d="M103 82h121c21 0 21 29 0 29H103q8-14 0-29Z" fill="#fff7de" />
+      <path d="M119 92h100m-55 9h63" stroke="#e0b490" stroke-width="2" />
+    </g>
+    <g transform="rotate(8 160 66)">
+      <rect fill="#7798ef" height="47" rx="10" width="152" x="77" y="33" />
+      <path d="M92 35v43m10-43v43m100-43v43m10-43v43" stroke="#434e91" />
+      <path
+        d="m151 40 5 11 13 1-10 8 3 12-11-6-11 6 3-12-10-8 13-1Z"
+        fill="#ffda5b"
+        stroke-width="2.5"
+      />
+    </g>
+  </g>
+  <path
+    d="m52 75 4-12 4 12 11 4-11 4-4 12-4-12-11-4Zm208-38 4-11 3 11 11 4-11 4-3 11-4-11-10-4Z"
+    fill="#fff"
+  />
+  <path
+    d="m242 19-4 9m-8-16 1 11m39 84 9-4m-9-7 5-7"
+    stroke="#edac32"
+    stroke-linecap="round"
+    stroke-width="5"
+  />
+</svg>
