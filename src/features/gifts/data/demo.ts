@@ -1,6 +1,5 @@
-import { z } from "zod";
-import type { Gift, GiftPriority } from "../domain/gift";
-import { giftSchema } from "../domain/gift";
+import type { DemoGift, Gift, GiftPriority } from "../domain/gift";
+import { demoGifts } from "../domain/gift";
 
 export const samples = [
   { name: "headphones", quantity: 1, priority: "love" },
@@ -9,13 +8,13 @@ export const samples = [
 ] as const satisfies readonly (Gift & { priority: GiftPriority })[];
 
 export async function addDemoGift(gift: Gift, id: number) {
-  // Simula la latencia de guardar para poder probar el estado de carga sin un servidor.
+  // El cambio de idioma puede desmontar la página antes de terminar la espera.
+  const saved = { ...gift, id };
+  saveDemoGifts([saved, ...readDemoGifts()]);
   await new Promise((resolve) => setTimeout(resolve, 450));
-  return { ...gift, id };
+  return saved;
 }
 
-const demoGifts = giftSchema.extend({ id: z.int().positive() }).array();
-type DemoGift = Awaited<ReturnType<typeof addDemoGift>>;
 const key = "regalitos.demo";
 
 export function readDemoGifts(): DemoGift[] {
@@ -26,7 +25,7 @@ export function readDemoGifts(): DemoGift[] {
   }
 }
 
-export function saveDemoGifts(gifts: DemoGift[]) {
+function saveDemoGifts(gifts: DemoGift[]) {
   try {
     sessionStorage.setItem(key, JSON.stringify(gifts));
   } catch {

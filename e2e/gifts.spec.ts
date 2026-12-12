@@ -4,14 +4,22 @@ test("el creador agrega un regalo a la lista de ejemplo", async ({
   page,
 }, testInfo) => {
   const locale = testInfo.project.use.locale === "en-US" ? "en" : "es";
-  const labels = {
-    en: { add: "Add gift", name: "Gift name", units: "2 units" },
+  const translations = {
+    en: {
+      language: "English",
+      add: "Add gift",
+      name: "Gift name",
+      units: "2 units",
+    },
     es: {
+      language: "Español",
       add: "Agregar regalo",
       name: "Nombre del regalo",
       units: "2 unidades",
     },
-  }[locale];
+  };
+  const labels = translations[locale];
+  const target = translations[locale === "en" ? "es" : "en"];
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", locale);
   const add = page.getByRole("button", {
@@ -36,10 +44,8 @@ test("el creador agrega un regalo a la lista de ejemplo", async ({
     .getByRole("listitem")
     .filter({ hasText: "Libro de cocina" });
   await expect(gift).toContainText(labels.units);
-  await page
-    .getByRole("link", { name: locale === "en" ? "Español" : "English" })
-    .click();
-  await expect(gift).toContainText(locale === "en" ? "2 unidades" : "2 units");
+  await page.getByRole("link", { name: target.language }).click();
+  await expect(gift).toContainText(target.units);
 });
 
 test("recuerda el idioma elegido al volver al inicio", async ({
@@ -71,4 +77,19 @@ test("un envío anterior no cierra el formulario recién abierto", async ({
   await name.fill("Viaje");
   await expect(page.getByText("Libro", { exact: true })).toBeAttached();
   await expect(name).toHaveValue("Viaje");
+});
+
+test("un cambio de idioma durante el guardado conserva el regalo enviado", async ({
+  page,
+}) => {
+  await page.goto("/es");
+  await page.getByRole("button", { name: "Agregar regalo" }).click();
+  await page.getByRole("textbox").fill("Viaje a Cusco");
+  await page.getByRole("button", { name: "Agregar a la lista" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("heading", { name: "Viaje a Cusco" })
+  ).toBeVisible();
 });

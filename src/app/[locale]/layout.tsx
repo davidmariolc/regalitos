@@ -27,7 +27,7 @@ export default async function RootLayout({
         <NextIntlClientProvider>
           <div className="mx-auto w-[min(100%-2rem,66rem)] pb-14 sm:w-[min(100%-4rem,66rem)]">
             <Header />
-            <main>{children}</main>
+            <main id="main">{children}</main>
           </div>
         </NextIntlClientProvider>
       </body>

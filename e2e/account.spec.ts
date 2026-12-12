@@ -22,9 +22,9 @@ test("el creador puede reintentar después de cancelar Google y cerrar la sesió
   page,
 }) => {
   await page.goto(
-    "/es/auth/callback?error=access_denied&error_description=private-data"
+    "/es/auth/callback?error=access_denied&error_description=private-data#error_description=private-data"
   );
-  await expect(page).toHaveURL("/es/login?status=cancelled");
+  await expect(page).toHaveURL("/es/login?status=cancelled#main");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Cancelaste"
   );
@@ -67,7 +67,7 @@ test("un código inválido no revela datos ni permite elegir la redirección", a
   await page.goto(
     "/en/auth/callback?code=private-code&next=https://example.org"
   );
-  await expect(page).toHaveURL("/en/login?status=failed");
+  await expect(page).toHaveURL("/en/login?status=failed#main");
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "We couldn’t sign you in"
   );

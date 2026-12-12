@@ -12,7 +12,7 @@ export default async function Account({
   searchParams: Promise<{ status?: string; confirm?: string }>;
 }) {
   const creator = await currentCreator();
-  if (!creator?.email) {
+  if (!creator) {
     redirect(`/${await getLocale()}/login`);
   }
   const t = await getTranslations("Account");
@@ -45,8 +45,9 @@ export default async function Account({
       <p className="text-muted-foreground font-bold wrap-anywhere">
         {creator.email}
       </p>
-      {status === "failed" && <p role="alert">{t("logoutFailed")}</p>}
-      {status === "deleteFailed" && <p role="alert">{t("deleteFailed")}</p>}
+      {(status === "logoutFailed" || status === "deleteFailed") && (
+        <p role="alert">{t(status)}</p>
+      )}
       <form action={signOut}>
         <Button className="w-full" type="submit">
           {t("logout")}

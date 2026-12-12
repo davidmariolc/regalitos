@@ -9,3 +9,6 @@ export const giftSchema = z.object({
 });
 
 export type Gift = z.infer<typeof giftSchema>;
+
+export const demoGifts = giftSchema.extend({ id: z.int().positive() }).array();
+export type DemoGift = z.infer<typeof demoGifts>[number];

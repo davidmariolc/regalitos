@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
-import { accountAdmin, accountClient } from "./data/supabase";
+import { accountAdmin, accountClient, verifiedCreator } from "./data/supabase";
+
+import { signInProvider } from "./domain/creator";
 
 export async function signIn() {
   const locale = await getLocale();
@@ -12,7 +14,7 @@ export async function signIn() {
     redirect(`/${locale}/login?status=failed`);
   }
   const { data } = await client.auth.signInWithOAuth({
-    provider: "google",
+    provider: signInProvider,
     options: { redirectTo: new URL(`/${locale}/auth/callback`, site).href },
   });
   redirect(data.url ?? `/${locale}/login?status=failed`);
@@ -22,15 +24,16 @@ export async function signOut() {
   const locale = await getLocale();
   const client = await accountClient();
   const result = await client?.auth.signOut({ scope: "local" });
-  redirect(result?.error ? `/${locale}/account?status=failed` : `/${locale}`);
+  redirect(
+    result?.error ? `/${locale}/account?status=logoutFailed` : `/${locale}`
+  );
 }
 
 export async function deleteAccount(expectedId: string, form: FormData) {
   const locale = await getLocale();
   const client = await accountClient();
-  const result = await client?.auth.getUser();
-  const user = result?.data.user;
-  if (!(client && user && user.app_metadata.provider === "google")) {
+  const user = await verifiedCreator(client);
+  if (!(client && user)) {
     redirect(`/${locale}/login`);
   }
   if (form.get("confirm") !== "delete" || expectedId !== user.id) {

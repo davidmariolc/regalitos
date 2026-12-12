@@ -1,8 +1,10 @@
 import "server-only";
 import type { CookieMethodsServer } from "@supabase/ssr";
 import { createServerClient } from "@supabase/ssr";
+import type { User } from "@supabase/supabase-js";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { creatorFromIdentity } from "../domain/creator";
 
 export function supabaseForRequest(store: CookieMethodsServer) {
   const url = process.env.SUPABASE_URL;
@@ -32,6 +34,29 @@ export async function accountClient() {
   });
 }
 
+function toCreator(user?: User | null) {
+  return (
+    user &&
+    creatorFromIdentity({
+      id: user.id,
+      email: user.email,
+      provider: user.app_metadata.provider,
+    })
+  );
+}
+
+export async function exchangeGoogleCode(code: string) {
+  const client = await accountClient();
+  const result = await client?.auth.exchangeCodeForSession(code);
+  return toCreator(result?.data.user);
+}
+
+export async function verifiedCreator(
+  client: ReturnType<typeof supabaseForRequest>
+) {
+  return toCreator((await client?.auth.getUser())?.data.user);
+}
+
 export async function currentCreator() {
   const store = await cookies();
   // El proxy se ocupa de renovar las cookies antes de renderizar la página.
@@ -39,9 +64,7 @@ export async function currentCreator() {
     getAll: () => store.getAll(),
     setAll: () => undefined,
   });
-  const result = await client?.auth.getUser();
-  const user = result?.data.user;
-  return user?.app_metadata.provider === "google" ? user : null;
+  return verifiedCreator(client);
 }
 
 // Sin cookies del usuario. La clave de administración solo se usa para el borrado.
