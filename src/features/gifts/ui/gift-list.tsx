@@ -5,10 +5,10 @@ import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { addDemoGift, samples } from "../data/demo";
-import type { Gift } from "../domain/gift";
+import type { Gift, GiftPriority } from "../domain/gift";
 import { GiftForm } from "./gift-form";
 
 const backgrounds = {
@@ -20,7 +20,7 @@ const backgrounds = {
 
 type GiftCardProps = Gift & {
   illustration: keyof typeof backgrounds;
-  priority?: (typeof samples)[number]["priority"];
+  priority?: GiftPriority;
 };
 
 function GiftCard({ name, quantity, illustration, priority }: GiftCardProps) {
@@ -57,15 +57,31 @@ function GiftCard({ name, quantity, illustration, priority }: GiftCardProps) {
 
 export function GiftList() {
   const t = useTranslations("Gifts");
-  const [open, setOpen] = useState(false);
-  const [added, setAdded] = useState<(Gift & { id: string })[]>([]);
-  const reduce = useReducedMotion();
+  const nextId = useRef(0);
+  const [dialogId, setDialogId] = useState<number | null>(null);
+  const [added, setAdded] = useState<(Gift & { id: number })[]>([]);
+  const prefersReducedMotion = useReducedMotion();
 
-  const add = useCallback(async (gift: Gift) => {
-    const saved = await addDemoGift(gift);
-    setAdded((previous) => [saved, ...previous]);
-    setOpen(false);
+  const changeDialog = useCallback((open: boolean) => {
+    if (!open) {
+      setDialogId(null);
+      return;
+    }
+    nextId.current += 1;
+    setDialogId(nextId.current);
   }, []);
+
+  const add = useCallback(
+    async (gift: Gift) => {
+      if (dialogId === null) {
+        return;
+      }
+      const saved = await addDemoGift(gift, dialogId);
+      setAdded((previous) => [saved, ...previous]);
+      setDialogId((current) => (current === dialogId ? null : current));
+    },
+    [dialogId]
+  );
 
   return (
     <>
@@ -86,6 +102,7 @@ export function GiftList() {
           alt=""
           className="h-36 w-full object-contain sm:h-auto sm:w-[43%]"
           height={264}
+          loading="eager"
           src="/birthday.svg"
           width={440}
         />
@@ -104,7 +121,7 @@ export function GiftList() {
               {samples.length + added.length}
             </span>
           </h2>
-          <Dialog.Root onOpenChange={setOpen} open={open}>
+          <Dialog.Root onOpenChange={changeDialog} open={dialogId !== null}>
             <Dialog.Trigger asChild>
               <Button className="px-3 text-sm sm:px-5 sm:text-base">
                 <Plus aria-hidden="true" className="size-5" />
@@ -139,7 +156,7 @@ export function GiftList() {
           {added.map((gift) => (
             <motion.li
               animate={{ opacity: 1, y: 0 }}
-              initial={reduce ? false : { opacity: 0, y: 8 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
               key={gift.id}
               transition={{ duration: 0.22 }}
             >

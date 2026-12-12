@@ -7,7 +7,6 @@ import { routing } from "@/i18n/routing";
 
 export const metadata = {
   title: "Regalitos",
-  robots: { index: false, follow: false },
 };
 
 export default async function RootLayout({

@@ -3,19 +3,24 @@ import { expect, test } from "@playwright/test";
 test("el creador agrega un regalo a la lista de ejemplo", async ({
   page,
 }, testInfo) => {
-  const english = testInfo.project.use.locale === "en-US";
+  const locale = testInfo.project.use.locale === "en-US" ? "en" : "es";
+  const labels = {
+    en: { add: "Add gift", name: "Gift name", units: "2 units" },
+    es: {
+      add: "Agregar regalo",
+      name: "Nombre del regalo",
+      units: "2 unidades",
+    },
+  }[locale];
   await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute(
-    "lang",
-    english ? "en" : "es"
-  );
+  await expect(page.locator("html")).toHaveAttribute("lang", locale);
   const add = page.getByRole("button", {
-    name: english ? "Add gift" : "Agregar regalo",
+    name: labels.add,
   });
   await add.click();
   const dialog = page.getByRole("dialog");
   const name = dialog.getByRole("textbox", {
-    name: english ? "Gift name" : "Nombre del regalo",
+    name: labels.name,
   });
   await name.fill("Libro de cocina");
   const quantity = dialog.getByRole("spinbutton");
@@ -30,7 +35,7 @@ test("el creador agrega un regalo a la lista de ejemplo", async ({
   const gift = page
     .getByRole("listitem")
     .filter({ hasText: "Libro de cocina" });
-  await expect(gift).toContainText(english ? "2 units" : "2 unidades");
+  await expect(gift).toContainText(labels.units);
 });
 
 test("recuerda el idioma elegido al volver al inicio", async ({ page }) => {
@@ -41,4 +46,20 @@ test("recuerda el idioma elegido al volver al inicio", async ({ page }) => {
   ).toBeVisible();
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
+
+test("un envío anterior no cierra el formulario recién abierto", async ({
+  page,
+}) => {
+  await page.goto("/es");
+  const add = page.getByRole("button", { name: "Agregar regalo" });
+  await add.click();
+  const name = page.getByRole("textbox");
+  await name.fill("Libro");
+  await page.getByRole("button", { name: "Agregar a la lista" }).click();
+  await page.keyboard.press("Escape");
+  await add.click();
+  await name.fill("Viaje");
+  await expect(page.getByText("Libro", { exact: true })).toBeAttached();
+  await expect(name).toHaveValue("Viaje");
 });
