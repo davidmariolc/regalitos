@@ -79,13 +79,16 @@ export async function saveGift(
   }
   const old = previous?.image_id ?? null;
   const file = form.get("photo");
-  const uploaded = file instanceof File;
-  const image = uploaded
-    ? await uploadImage(list, file).catch(() => null)
-    : null;
-  if (uploaded && !image) {
-    return "badImage";
+  const upload =
+    file instanceof File
+      ? await uploadImage(list, file).catch(() => ({
+          error: "imageUploadFailed" as const,
+        }))
+      : null;
+  if (upload?.error) {
+    return upload.error;
   }
+  const image = upload?.id ?? null;
   const changes = {
     ...parsed.data,
     image_id: image ?? (form.has("remove") ? null : old),

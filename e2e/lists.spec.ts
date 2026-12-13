@@ -311,6 +311,44 @@ test("el creador agrega manualmente, revisa, edita y elimina regalos en ambos id
   await expect(page.getByText("Cusco")).toHaveCount(0);
 });
 
+test("el creador reintenta una imagen válida cuando Storage vuelve a responder", async ({
+  page,
+}) => {
+  await login(page, "es");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Crear lista").click();
+  await button("Regalos").click();
+  const list = new URL(page.url()).pathname.split("/").at(-1);
+  await button("Agregar regalo").click();
+  await page.getByLabel("Nombre del regalo").fill("Libro");
+  const save = button("Guardar regalo");
+  await page.getByLabel("Imagen (JPG").setInputFiles({
+    name: "foto.png",
+    mimeType: "image/png",
+    buffer: await save.screenshot(),
+  });
+  const setStorageAvailable = (available: boolean) =>
+    page.request.post("http://127.0.0.1:3101/storage/test/availability", {
+      data: { list, available },
+    });
+  expect((await setStorageAvailable(false)).ok()).toBe(true);
+  await save.click();
+  await expect(
+    page.getByText("No pudimos guardar la imagen. Vuelve a intentarlo.")
+  ).toBeVisible();
+  await expect(
+    page.getByText("Elige una imagen válida", { exact: false })
+  ).toHaveCount(0);
+  expect((await setStorageAvailable(true)).ok()).toBe(true);
+  await save.click();
+  await expect(page.getByRole("heading", { name: "Libro" })).toBeVisible();
+  await expect(page.locator("article img")).not.toHaveJSProperty(
+    "naturalWidth",
+    0
+  );
+});
+
 test("el creador corrige una imagen inválida y conserva la imagen al recargar", async ({
   page,
 }) => {

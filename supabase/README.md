@@ -63,6 +63,11 @@ bucket privado `gift-images` almacena archivos WebP bajo la ruta
 obtiene enlaces firmados durante una hora con su propia sesión. Las
 políticas de acceso consultan la lista y el regalo correspondientes.
 
+Para probar la subida en local, usa `npx --yes supabase@3.6.0 start` con
+`storage-api` incluido. Si la instancia ya está en marcha sin Storage,
+detén el proyecto con `npx --yes supabase@3.6.0 stop` para conservar sus datos
+y vuelve a arrancarlo con Storage.
+
 La importación admite HTTP y HTTPS en los puertos predeterminados y solo
 conecta a direcciones IPv4 públicas. Comprueba cada destino, incluso para
 imágenes y redirecciones (hasta tres por descarga). El plazo total es de

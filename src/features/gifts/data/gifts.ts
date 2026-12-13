@@ -41,12 +41,17 @@ export async function listGifts(list: string): Promise<SavedGift[] | null> {
 }
 
 export async function uploadImage(list: string, file: File) {
-  const bytes = await normalizeImage(Buffer.from(await file.arrayBuffer()));
+  const bytes = await normalizeImage(
+    Buffer.from(await file.arrayBuffer())
+  ).catch(() => null);
+  if (!bytes) {
+    return { error: "badImage" } as const;
+  }
   const id = crypto.randomUUID();
   const result = await imageAdmin()?.upload(path(list, id), bytes, {
     contentType: "image/webp",
   });
-  return result?.data ? id : null;
+  return result?.data ? { id } : ({ error: "imageUploadFailed" } as const);
 }
 
 export async function removeImage(list: string, image: string | null) {

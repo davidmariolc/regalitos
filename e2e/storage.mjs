@@ -1,11 +1,22 @@
 import { buffer, json } from "node:stream/consumers";
 
 const files = new Map();
+const unavailable = new Set();
 const bucket = "/storage/v1/object/gift-images";
 const signed = "/storage/v1/object/sign/gift-images";
 
 export async function storage(request, response, pathname, user) {
   const admin = request.headers.apikey === "test-secret";
+  if (pathname === "/storage/test/availability" && request.method === "POST") {
+    const { list, available } = await json(request);
+    if (available) {
+      unavailable.delete(list);
+    } else {
+      unavailable.add(list);
+    }
+    response.writeHead(204).end();
+    return;
+  }
   if (pathname === signed && user) {
     const { paths } = await json(request);
     response.end(
@@ -28,6 +39,13 @@ export async function storage(request, response, pathname, user) {
   }
   if (admin && request.method === "POST") {
     const path = pathname.slice(bucket.length + 1);
+    const [list] = path.split("/");
+    if (unavailable.has(list)) {
+      response
+        .writeHead(503)
+        .end(JSON.stringify({ message: "Storage unavailable" }));
+      return;
+    }
     files.set(path, await buffer(request));
     response.end(JSON.stringify({ Key: `gift-images/${path}` }));
     return;

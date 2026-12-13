@@ -37,6 +37,7 @@
     "invalid": "Check the name, quantity, price and link.",
     "error": "Couldn’t save changes. Please try again.",
     "badImage": "Choose a valid image up to 5 MB or remove it to continue.",
+    "imageUploadFailed": "We couldn’t save the image. Please try again.",
     "limit": "You can have up to 100 gifts per list.",
     "busy": "Working…"
   },

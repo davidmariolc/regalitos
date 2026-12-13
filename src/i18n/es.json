@@ -37,6 +37,7 @@
     "invalid": "Revisa el nombre, la cantidad, el precio y el enlace.",
     "error": "No pudimos guardar los cambios. Vuelve a intentarlo.",
     "badImage": "Elige una imagen válida de hasta 5 MB o quítala para continuar.",
+    "imageUploadFailed": "No pudimos guardar la imagen. Vuelve a intentarlo.",
     "limit": "Puedes tener hasta 100 regalos por lista.",
     "busy": "Procesando…"
   },
