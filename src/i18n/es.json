@@ -246,6 +246,7 @@
     "closed": "Esta lista ya no acepta reservas con este enlace.",
     "invalid": "Revisa los datos y vuelve a intentarlo.",
     "limited": "Hubo demasiadas solicitudes para este correo. Inténtalo en 15 minutos.",
+    "busy": "Esta lista ha recibido muchas solicitudes. Vuelve a intentarlo en unos minutos.",
     "error": "No pudimos completar la solicitud. Inténtalo de nuevo.",
     "confirmHeading": "Confirma tu reserva",
     "confirmDescription": "Confirma que quieres encargarte de este regalo.",

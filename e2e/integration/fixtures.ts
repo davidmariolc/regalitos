@@ -3,10 +3,10 @@ import { expect } from "@playwright/test";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 
-const api = "http://127.0.0.1:55321";
-const site = "http://127.0.0.1:3102";
-const mailpit = "http://127.0.0.1:55324";
-const mailLink = /http:\/\/127\.0\.0\.1:3102\/[^\s\])]+/u;
+import settings from "./settings.json" with { type: "json" };
+
+const { site, api, mailpit } = settings;
+const mailLink = /https?:\/\/[^\s\])]+/u;
 const key = process.env.SUPABASE_PUBLISHABLE_KEY ?? "";
 
 function requireLocalStack() {
@@ -87,5 +87,7 @@ export async function reservationMail(email: string, subject: string) {
   const { Text } = (await response.json()) as { Text: string };
   const href = Text.match(mailLink)?.[0];
   expect(href).toBeTruthy();
-  return new URL(String(href));
+  const url = new URL(String(href));
+  expect(url.origin).toBe(site);
+  return url;
 }

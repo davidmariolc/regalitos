@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import sharp from "sharp";
@@ -16,8 +16,8 @@ function join(channel: RealtimeChannel) {
 test("PostgREST, Storage y Realtime aplican permisos y dos invitados no reservan la última unidad", async ({
   page,
 }, testInfo) => {
-  const owner = await signInCreator(
-    `${testInfo.project.name}-owner`,
+  const creator = await signInCreator(
+    `${testInfo.project.name}-creator`,
     page.context()
   );
   const other = await signInCreator(`${testInfo.project.name}-other`);
@@ -29,11 +29,14 @@ test("PostgREST, Storage y Realtime aplican permisos y dos invitados no reservan
     await page.getByRole("button", { name: "Regalos", exact: true }).click();
     await page.getByRole("button", { name: "Agregar regalo" }).click();
     await page.getByLabel("Nombre del regalo").fill("Libro");
-    const photo = await sharp({
-      create: { width: 3, height: 4, channels: 3, background: "red" },
+    const side = 1300;
+    const photo = await sharp(randomBytes(side * side * 3), {
+      raw: { width: side, height: side, channels: 3 },
     })
       .png()
       .toBuffer();
+    expect(photo.length).toBeGreaterThan(4_500_000);
+    expect(photo.length).toBeLessThanOrEqual(5 * 1024 * 1024);
     await page.getByLabel("Imagen (JPG, PNG o WebP hasta 5 MB)").setInputFiles({
       name: "libro.png",
       mimeType: "image/png",
@@ -48,9 +51,10 @@ test("PostgREST, Storage y Realtime aplican permisos y dos invitados no reservan
     await expect(link).toHaveValue(sharePattern);
     const shared = await link.inputValue();
     const token = new URL(shared).pathname.split("/").at(-1);
-    const { data: gift, error } = await owner
+    const { data: gift, error } = await creator
       .from("gifts")
       .select("id, list_id, image_id")
+      .eq("list_id", new URL(page.url()).pathname.split("/").at(-1))
       .single();
     expect(error).toBeNull();
     const { id, list_id, image_id } = gift ?? {};
@@ -76,14 +80,18 @@ test("PostgREST, Storage y Realtime aplican permisos y dos invitados no reservan
       data: [],
     });
     expect((await guest.from("gifts").select("id")).error).toBeTruthy();
-    expect((await storage(owner).createSignedUrl(path, 30)).error).toBeNull();
+    expect((await storage(creator).createSignedUrl(path, 30)).error).toBeNull();
     expect((await storage(other).createSignedUrl(path, 30)).error).toBeTruthy();
     expect((await storage(guest).download(path)).error).toBeTruthy();
     expect(
       (
-        await storage(owner).upload(`${list_id}/${randomUUID()}.webp`, photo, {
-          contentType: "image/webp",
-        })
+        await storage(creator).upload(
+          `${list_id}/${randomUUID()}.webp`,
+          photo,
+          {
+            contentType: "image/webp",
+          }
+        )
       ).error
     ).toBeTruthy();
 

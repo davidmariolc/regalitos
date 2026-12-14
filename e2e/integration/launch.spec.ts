@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import en from "../../src/i18n/en.json" with { type: "json" };
 import es from "../../src/i18n/es.json" with { type: "json" };
 import { reservationMail, signInCreator } from "./fixtures";
+import settings from "./settings.json" with { type: "json" };
 
 const languages = { es, en };
 const modes = ["self", "other"] as const;
@@ -119,7 +120,25 @@ for (const [locale, labels] of Object.entries(languages)) {
         );
         expect(personal.pathname).toBe(`/${locale}/reservation/manage`);
         expect(personal.hash).not.toBe(confirmation.hash);
-        await guest.goto(personal.href);
+        await text(observer, Reservations.recoveryHeading).click();
+        await observer.getByLabel(Reservations.recoveryEmail).fill(email);
+        await button(observer, Reservations.recoverySubmit).click();
+        await expect(text(observer, Reservations.recoveryResult)).toBeVisible();
+        const endpoint = new URL("/api/reservation-mail", shared).href;
+        expect((await observer.request.post(endpoint)).status()).toBe(401);
+        expect(
+          (
+            await observer.request.post(endpoint, {
+              headers: { Authorization: `Bearer ${settings.mailSecret}` },
+            })
+          ).status()
+        ).toBe(204);
+        const recovered = await reservationMail(
+          email,
+          ReservationEmails.personal_link_recovered.subject
+        );
+        expect(recovered.href).toBe(personal.href);
+        await guest.goto(recovered.href);
         await guest.getByLabel(Reservations.purchasedQuantity).fill("2");
         await button(guest, Reservations.buy).click();
         await expect(count(SharedList.purchased)).toHaveText("2");
@@ -140,3 +159,21 @@ for (const [locale, labels] of Object.entries(languages)) {
     });
   }
 }
+
+test("el endpoint de Cron entrega el recordatorio de siete días al buzón", async ({
+  request,
+  page,
+}) => {
+  const response = await request.post("/api/reservation-mail", {
+    headers: { Authorization: `Bearer ${settings.mailSecret}` },
+  });
+  expect(response.status()).toBe(204);
+  const reminder = await reservationMail(
+    "reminder@example.test",
+    es.ReservationEmails.reminder.subject
+  );
+  expect(reminder.pathname).toBe("/es/reservation/manage");
+  await page.goto(reminder.href);
+  await expect(text(page, "Cuaderno")).toBeVisible();
+  await expect(text(page, "1 unidad reservada")).toBeVisible();
+});

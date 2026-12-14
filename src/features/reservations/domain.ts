@@ -52,6 +52,7 @@ export const reservationResult = z.object({
     "closed",
     "invalid",
     "limited",
+    "busy",
   ]),
   event_id: z.uuid().nullish(),
 });

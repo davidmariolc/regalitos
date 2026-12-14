@@ -30,6 +30,8 @@ afterEach(() => {
 });
 
 test("Preview con buzón de QA dirige el correo exclusivamente al buzón configurado", async () => {
+  vi.stubEnv("VERCEL_ENV", "");
+  vi.stubEnv("SITE_URL", "https://regalitos-git-qa.example.test");
   vi.stubEnv("RESERVATION_PREVIEW_INBOX", "qa@example.test");
   const outbound: { to: string; text: string }[] = [];
   const fetch = vi.fn(

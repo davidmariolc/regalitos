@@ -1,0 +1,6 @@
+{
+  "site": "http://127.0.0.1:3102",
+  "api": "http://127.0.0.1:55321",
+  "mailpit": "http://127.0.0.1:55324",
+  "mailSecret": "local-integration"
+}

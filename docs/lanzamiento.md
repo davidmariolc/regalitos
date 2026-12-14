@@ -76,6 +76,10 @@ Consulta [el ejemplo de variables](../.env.example) y la
   comprueba el recuento actualizado desde otra sesión. Deshaz la compra,
   revoca el enlace privado y cancela desde el enlace personal. El enlace
   privado anterior y las URLs de sus imágenes deben responder con 404.
+- Sube un archivo JPEG, PNG o WebP cercano a 5 MB como imagen de regalo y
+  como portada. El navegador recodifica archivos de más de 4 MB antes de
+  enviarlos. Comprueba que el archivo guardado se sirve como WebP tanto al
+  creador como al invitado con el enlace privado vigente.
 - Comprueba los dos locales, los enlaces de OAuth, el estado de Cron y el
   buzón de QA. Registra por entorno el commit, URL, dispositivo, idioma,
   modalidad, resultado y bloqueo. Comprueba que la telemetría de prueba no
@@ -89,10 +93,13 @@ Consulta [el ejemplo de variables](../.env.example) y la
 
 La comprobación automatizada `pnpm test:integration` crea una instancia local
 desechable con migraciones reales y Mailpit. Prueba ocho combinaciones de
-idioma, modalidad y dispositivo más el acceso a PostgREST, Storage y Realtime
-en ambos perfiles de navegador. pgTAP verifica también RLS, vencimiento,
-recordatorios, recuperación, lista cerrada, archivado, duplicación,
-eliminación de cuenta y límites de solicitudes. Vitest comprueba la
+idioma, modalidad y dispositivo. Comprueba también el acceso a PostgREST,
+Storage y Realtime, y la entrega de recuperación y recordatorios mediante
+el endpoint de Cron. pgTAP verifica RLS, vencimiento, elegibilidad de
+recordatorios, lista cerrada, archivado, duplicación y eliminación de cuenta.
+Comprueba los cupos de ocho reservas provisionales por correo y lista en 15
+minutos y de 60 solicitudes por lista en cinco minutos. Las reservas y las
+recuperaciones tienen cupos por lista independientes. Vitest comprueba la
 validación de imágenes y destinos y el contenido de la telemetría. Los
 resultados de GitHub Actions y el enlace de aceptación alojada se registran
 en el [issue #11](https://github.com/davidmariolc/regalitos/issues/11).

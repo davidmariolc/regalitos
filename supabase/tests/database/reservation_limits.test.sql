@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(11);
 
 insert into auth.users (id, email, raw_app_meta_data)
 values ('a9000000-0000-4000-8000-000000000001', 'limits-owner@example.test', '{"provider":"google"}');
@@ -48,5 +48,44 @@ select is(public.request_gift_reservation(
   'Luis', 'luis@example.test', 1, 'es') ->> 'status', 'pending',
   'Pasados los quince minutos el invitado puede volver a intentar');
 
+reset role;
+insert into private.gift_reservations (
+  gift_id, list_id, gift_name, guest_name, email, locale, quantity, status,
+  requested_at, expires_at, confirmation_hash
+)
+select 'a9000000-0000-4000-8000-000000000004', 'a9000000-0000-4000-8000-000000000002',
+  'Libro', 'Invitado anterior', 'previo-' || entry || '@example.test', 'es', 1,
+  'cancelled', clock_timestamp(), clock_timestamp() + interval '15 minutes',
+  sha256(convert_to('test-burst-' || entry, 'UTF8'))
+from generate_series(1, 59) as entry;
+
+set local role anon;
+select is(public.request_gift_reservation(
+  'a9000000-0000-4000-8000-000000000003', 'a9000000-0000-4000-8000-000000000004',
+  'Eva', 'eva@example.test', 1, 'es') ->> 'status', 'busy',
+  'El cupo breve por lista protege el correo aunque las direcciones sean distintas');
+select is(public.shared_list_gallery('a9000000-0000-4000-8000-000000000003') #> '{gifts,0,units}',
+  '{"available":19,"reserved":1,"purchased":0}', 'El cupo por lista no aparta unidades adicionales');
+
+reset role;
+update private.gift_reservations set requested_at = clock_timestamp() - interval '6 minutes'
+where list_id = 'a9000000-0000-4000-8000-000000000002' and status = 'cancelled';
+insert into private.reservation_link_requests (list_id, email_hash, requested_at)
+select 'a9000000-0000-4000-8000-000000000002',
+  sha256(convert_to('test-recovery-' || entry, 'UTF8')), clock_timestamp()
+from generate_series(1, 60) as entry;
+
+set local role anon;
+select is(public.request_gift_reservation(
+  'a9000000-0000-4000-8000-000000000003', 'a9000000-0000-4000-8000-000000000004',
+  'Eva', 'eva@example.test', 1, 'es') ->> 'status', 'pending',
+  'La lista admite solicitudes de nuevo cuando vence el cupo breve');
+select public.recover_reservation_links(
+  'a9000000-0000-4000-8000-000000000003', 'eva@example.test');
+
+reset role;
+select is((select count(*) from private.reservation_link_requests
+  where list_id = 'a9000000-0000-4000-8000-000000000002'), 60::bigint,
+  'La recuperación también deja de acumular solicitudes al alcanzar el cupo');
 select * from finish();
 rollback;

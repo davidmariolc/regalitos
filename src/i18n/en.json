@@ -246,6 +246,7 @@
     "closed": "This list no longer accepts reservations through this link.",
     "invalid": "Check your details and try again.",
     "limited": "There have been too many requests for this email. Try again in 15 minutes.",
+    "busy": "This list has received too many requests. Try again in a few minutes.",
     "error": "We couldn’t complete your request. Try again.",
     "confirmHeading": "Confirm your reservation",
     "confirmDescription": "Confirm that you’ll take care of this gift.",

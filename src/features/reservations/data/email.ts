@@ -9,12 +9,9 @@ function mailConfiguration() {
   if (!site) {
     return null;
   }
-  // Preview can only deliver to the inbox controlled by QA.
-  const previewInbox =
-    process.env.VERCEL_ENV === "preview"
-      ? z.email().safeParse(process.env.RESERVATION_PREVIEW_INBOX).data
-      : undefined;
-  if (process.env.VERCEL_ENV === "preview" && !previewInbox) {
+  const inbox = process.env.RESERVATION_PREVIEW_INBOX;
+  const previewInbox = z.email().safeParse(inbox).data;
+  if ((process.env.VERCEL_ENV === "preview" || inbox) && !previewInbox) {
     return null;
   }
   const key = process.env.RESEND_API_KEY;
