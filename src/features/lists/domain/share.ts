@@ -11,7 +11,11 @@ export const shareDetails = z.object({
   token: shareToken.nullable(),
 });
 
-export const previewMetadata = detailsSchema.pick({ name: true, cover: true });
+export const previewMetadata = detailsSchema
+  .pick({ name: true, cover: true })
+  .extend({
+    cover_image_id: z.uuid().optional(),
+  });
 const sharedGift = savedGift.omit({ quantity: true, image_id: true }).extend({
   has_image: z.boolean(),
   units: z
@@ -26,7 +30,10 @@ const sharedGift = savedGift.omit({ quantity: true, image_id: true }).extend({
 export const sharedList = detailsSchema
   .omit({ mode: true, step: true })
   .extend({
+    can_save: z.boolean(),
+    cover_image_id: z.uuid().nullable(),
     gifts: sharedGift.array(),
+    is_saved: z.boolean(),
     is_guest: z.boolean(),
     show_availability: z.boolean().optional(),
     next_expiry: z.iso.datetime({ offset: true }).nullable().optional(),

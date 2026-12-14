@@ -1,14 +1,6 @@
 import { z } from "zod";
+import { occasions, themeDetails } from "./theme";
 
-export const occasions = [
-  "birthday",
-  "christmas",
-  "wedding",
-  "babyShower",
-  "housewarming",
-  "graduation",
-  "other",
-] as const;
 export const covers = [
   "none",
   "birthday",
@@ -19,7 +11,7 @@ export const covers = [
 export const steps = ["customize", "gifts", "preview"] as const;
 export const statuses = ["draft", "active", "closed", "archived"] as const;
 
-export const detailsSchema = z.object({
+export const detailsSchema = themeDetails.extend({
   name: z.string().max(120),
   mode: z.enum(["self", "other"]),
   occasion: z.enum(occasions),
@@ -36,6 +28,7 @@ export const listId = z.uuid();
 export const listSchema = detailsSchema.extend({
   id: listId,
   creator_id: z.uuid(),
+  cover_image_id: z.uuid().nullable(),
   mode_locked: z.boolean(),
   share_token: z.uuidv4().nullable(),
   status: z.enum(statuses),

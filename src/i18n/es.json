@@ -61,7 +61,28 @@
     "deleteFailed": "No pudimos eliminar tu cuenta. Vuelve a intentarlo.",
     "lists": "Mis listas"
   },
+  "SavedLists": {
+    "title": "Listas guardadas",
+    "back": "Mis listas",
+    "save": "Guardar lista",
+    "remove": "Quitar de listas guardadas",
+    "empty": "Todavía no tienes listas guardadas.",
+    "error": "No pudimos cargar tus listas guardadas.",
+    "changeError": "No pudimos actualizar la lista guardada. Vuelve a intentarlo."
+  },
   "Lists": {
+    "theme": "Tema",
+    "preset": "Tema prediseñado",
+    "occasionTheme": "Según la ocasión",
+    "accent": "Color de acento",
+    "background": "Color de fondo",
+    "coverSection": "Imagen de la lista",
+    "customCover": "Subir imagen (JPG, PNG o WebP · 5 MB)",
+    "uploadCover": "Subir portada",
+    "removeCover": "Quitar portada personalizada",
+    "duplicate": "Duplicar lista",
+    "duplicateFailed": "No pudimos duplicar la lista. Vuelve a intentarlo.",
+    "savedLists": "Listas guardadas",
     "title": "Mis listas",
     "settings": "Configuración de cuenta",
     "create": "Crear lista",

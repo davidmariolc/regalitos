@@ -1,10 +1,10 @@
-import { Plus, Settings } from "lucide-react";
+import { Bookmark, Plus, Settings } from "lucide-react";
 import Image from "next/image";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { createList } from "@/features/lists/actions";
 import { statuses } from "@/features/lists/domain/list";
 import { ListPreview } from "@/features/lists/ui/list-preview";
-import { Link } from "@/i18n/navigation";
+import { getPathname, Link } from "@/i18n/navigation";
 import { Button } from "@/shared/ui/button";
 import type { GiftList } from "../domain/list";
 
@@ -15,20 +15,33 @@ export async function MyLists({
   lists: GiftList[] | null;
   error?: string;
 }) {
-  const t = await getTranslations("Lists");
+  const [t, locale] = await Promise.all([
+    getTranslations("Lists"),
+    getLocale(),
+  ]);
   return (
     <>
       <div className="bg-accent flex flex-wrap items-center justify-between gap-4 rounded-[2rem] p-6 sm:p-9">
         <div>
           <h1 className="text-4xl font-black tracking-tight">{t("title")}</h1>
-          <Link
-            className="mt-2 inline-flex items-center gap-2 font-bold hover:underline"
-            href="/account"
-            prefetch={false}
-          >
-            <Settings aria-hidden className="size-4" />
-            {t("settings")}
-          </Link>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+            <Link
+              className="inline-flex items-center gap-2 font-bold hover:underline"
+              href="/lists/saved"
+              prefetch={false}
+            >
+              <Bookmark aria-hidden className="size-4" />
+              {t("savedLists")}
+            </Link>
+            <Link
+              className="inline-flex items-center gap-2 font-bold hover:underline"
+              href="/account"
+              prefetch={false}
+            >
+              <Settings aria-hidden className="size-4" />
+              {t("settings")}
+            </Link>
+          </div>
         </div>
         <form action={createList}>
           <Button type="submit">
@@ -69,7 +82,18 @@ export async function MyLists({
                     href={`/lists/${list.id}`}
                     prefetch={false}
                   >
-                    <ListPreview compact list={list} />
+                    <ListPreview
+                      compact
+                      cover={
+                        list.cover_image_id
+                          ? getPathname({
+                              href: `/lists/${list.id}/cover/${list.cover_image_id}`,
+                              locale,
+                            })
+                          : undefined
+                      }
+                      list={list}
+                    />
                   </Link>
                 </li>
               ))}

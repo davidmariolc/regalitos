@@ -36,6 +36,13 @@ export async function storage(request, response, pathname, user) {
   if (admin && request.method === "GET" && pathname.startsWith(`${bucket}/`)) {
     return readFile(response, pathname.slice(bucket.length + 1));
   }
+  if (
+    admin &&
+    request.method === "POST" &&
+    pathname === "/storage/v1/object/copy"
+  ) {
+    return copyFile(request, response);
+  }
   if (admin && request.method === "POST") {
     const path = pathname.slice(bucket.length + 1);
     const [list] = path.split("/");
@@ -65,4 +72,15 @@ function readFile(response, path) {
   response
     .writeHead(bytes ? 200 : 404, { "Content-Type": "image/webp" })
     .end(bytes);
+}
+
+async function copyFile(request, response) {
+  const { sourceKey, destinationKey } = await json(request);
+  const bytes = files.get(sourceKey);
+  if (!bytes) {
+    response.writeHead(404).end(JSON.stringify({ message: "Image not found" }));
+    return;
+  }
+  files.set(destinationKey, bytes);
+  response.end(JSON.stringify({ Key: destinationKey }));
 }

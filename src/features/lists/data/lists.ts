@@ -1,12 +1,14 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
+import { z } from "zod";
 
 import {
   accountClient,
   verifiedCreator,
 } from "@/features/account/data/supabase";
 import { listId, listSchema } from "../domain/list";
+import { shareToken } from "../domain/share";
 
 export async function creatorClient() {
   const client = await accountClient();
@@ -44,4 +46,11 @@ export async function getList(
     notFound();
   }
   return listSchema.parse(data);
+}
+
+const savedList = z.object({ name: z.string(), token: shareToken });
+
+export async function savedLists() {
+  const { data, error } = await (await creatorClient()).rpc("saved_gift_lists");
+  return error ? null : savedList.array().parse(data);
 }

@@ -97,6 +97,9 @@ export function ListActions({
       )}
       <div className="flex flex-wrap justify-between gap-2">
         <form action={action} className="flex flex-wrap gap-2">
+          <Button name="action" type="submit" value="duplicate" variant="ghost">
+            {t("duplicate")}
+          </Button>
           {(["close", "reopen", "restore", "archive"] as const).map((key) =>
             allowed[key] ? (
               <Button

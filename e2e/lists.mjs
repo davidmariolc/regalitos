@@ -3,6 +3,7 @@ import { json } from "node:stream/consumers";
 
 const gifts = new Map();
 const lists = new Map();
+const savedLists = new Map();
 
 export async function listRequest(request, response, params, user) {
   let body = "";
@@ -16,7 +17,15 @@ export async function listRequest(request, response, params, user) {
     return;
   }
   const mine = [...lists.values()].filter((row) => row.creator_id === user.id);
-  let rows = mine.filter((row) => !id || id === row.id);
+  const cover = params.get("cover_image_id");
+  let rows = mine.filter(
+    (row) =>
+      (!id || id === row.id) &&
+      (!cover ||
+        (cover === "is.null"
+          ? row.cover_image_id === null
+          : row.cover_image_id === cover.slice(3)))
+  );
   if (
     values.status === "active" &&
     mine.filter((row) => row.status === "active").length >= 20
@@ -43,6 +52,10 @@ export async function listRequest(request, response, params, user) {
       description: "",
       welcome: "",
       cover: "none",
+      cover_image_id: null,
+      theme: "occasion",
+      theme_accent: null,
+      theme_background: null,
       status: "draft",
       archived_from: null,
       step: "customize",
@@ -118,32 +131,148 @@ async function updateShare(request, user) {
   return "";
 }
 
+function accessibleLists() {
+  return [...lists.values()].filter(
+    (row) => row.share_token && ["active", "closed"].includes(row.status)
+  );
+}
+
+function duplicateList(request, { source_id, owner_id, copy_id }) {
+  const list = lists.get(source_id);
+  if (
+    request.headers.apikey !== "test-secret" ||
+    list?.creator_id !== owner_id
+  ) {
+    return false;
+  }
+  lists.set(copy_id, {
+    ...list,
+    id: copy_id,
+    mode_locked: false,
+    share_token: null,
+    event_date: null,
+    archived_from: null,
+    status: "draft",
+    step: "customize",
+  });
+  for (const gift of [...gifts.values()].filter(
+    (row) => row.list_id === source_id
+  )) {
+    const id = randomUUID();
+    gifts.set(id, { ...gift, id, list_id: copy_id });
+  }
+  return true;
+}
+
 export async function shareRequest(request, response, operation, user) {
   if (operation === "manage_gift_list_share") {
     response.end(JSON.stringify(await updateShare(request, user)));
     return;
   }
-  const { token, gift_id } = await json(request);
-  const list = [...lists.values()].find(
-    (row) =>
-      row.share_token === token && ["active", "closed"].includes(row.status)
-  );
+  const parameters = await json(request);
+  if (operation === "duplicate_gift_list") {
+    response.end(JSON.stringify(duplicateList(request, parameters)));
+    return;
+  }
+  const { token } = parameters;
+  const accessible = accessibleLists();
+  const references = savedLists.get(user?.id) ?? new Set();
+  if (operation === "saved_gift_lists") {
+    response.end(
+      JSON.stringify(
+        accessible
+          .filter((row) => references.has(row.share_token))
+          .map(({ name, share_token }) => ({ name, token: share_token }))
+      )
+    );
+    return;
+  }
+  const list = accessible.find((row) => row.share_token === token);
+  if (operation === "set_saved_gift_list") {
+    response.end(
+      JSON.stringify(
+        updateReference({
+          list,
+          user,
+          references,
+          token,
+          saved: parameters.saved,
+        })
+      )
+    );
+    return;
+  }
+  respondToSharedList({
+    response,
+    operation,
+    list,
+    user,
+    references,
+    parameters,
+  });
+}
+
+function updateReference({ list, user, references, token, saved }) {
+  if (!user || (saved && (!list || list.creator_id === user.id))) {
+    return false;
+  }
+  if (saved) {
+    references.add(token);
+    savedLists.set(user.id, references);
+  } else {
+    references.delete(token);
+  }
+  return true;
+}
+
+function respondToSharedList({
+  response,
+  operation,
+  list,
+  user,
+  references,
+  parameters,
+}) {
+  const { token, gift_id, image_id: coverImage } = parameters;
   if (!list) {
     response.end("null");
     return;
   }
-  const { name, cover, occasion, event_date, welcome, description, status } =
-    list;
+  const {
+    name,
+    cover,
+    cover_image_id,
+    occasion,
+    event_date,
+    welcome,
+    description,
+    status,
+    theme,
+    theme_background,
+    theme_accent,
+  } = list;
   const is_guest = list.creator_id !== user?.id;
   switch (operation) {
     case "shared_list_metadata":
-      response.end(JSON.stringify({ name, cover }));
+      response.end(
+        JSON.stringify({
+          name,
+          cover,
+          cover_image_id: cover_image_id ?? undefined,
+        })
+      );
       break;
     case "shared_list_gallery":
       response.end(
         JSON.stringify({
           name,
           cover,
+          cover_image_id,
+          theme,
+          theme_accent,
+          theme_background,
+          can_save: !!user && is_guest,
+          is_saved: references.has(token),
           occasion,
           event_date,
           welcome,
@@ -161,6 +290,15 @@ export async function shareRequest(request, response, operation, user) {
                   : { available: quantity, reserved: 0, purchased: 0 },
             })),
         })
+      );
+      break;
+    case "shared_list_cover_path":
+      response.end(
+        JSON.stringify(
+          cover_image_id === coverImage
+            ? `${list.id}/cover/${coverImage}.webp`
+            : null
+        )
       );
       break;
     case "shared_gift_image_path": {

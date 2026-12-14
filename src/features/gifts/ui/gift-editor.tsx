@@ -14,37 +14,8 @@ import {
   maxImageBytes,
   priorities,
 } from "../domain/gift";
+import { prepareImageUpload } from "./prepare-image-upload";
 
-// Dejar margen para el formulario dentro del límite de petición de Vercel.
-// El servidor vuelve a decodificar y validar la imagen recibida.
-async function prepareUpload(file: File) {
-  if (file.size <= 4_000_000) {
-    return file;
-  }
-  if (
-    file.size > maxImageBytes ||
-    !["image/png", "image/jpeg", "image/webp"].includes(file.type)
-  ) {
-    return null;
-  }
-  const image = await createImageBitmap(file);
-  try {
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 1200 / Math.max(image.width, image.height));
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) {
-      return null;
-    }
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.92)
-    );
-  } finally {
-    image.close();
-  }
-}
 const selectStyle = "border-input block h-12 w-full rounded-xl border px-3";
 type Notice =
   | NonNullable<Awaited<ReturnType<typeof saveGift>>>
@@ -126,7 +97,7 @@ export function GiftEditor({
       const form = new FormData(event.currentTarget);
       setBusy(true);
       if (photo) {
-        const upload = await prepareUpload(photo).catch(() => null);
+        const upload = await prepareImageUpload(photo).catch(() => null);
         if (!upload) {
           setBusy(false);
           setNotice("badImage");

@@ -311,3 +311,185 @@ test("la galería bilingüe filtra los regalos y respeta el cierre, el archivo y
     await Promise.all([creator.close(), guest.close()]);
   }
 });
+
+test("personaliza la portada y el tema y los conserva en un borrador independiente", async ({
+  page,
+  browser,
+  isMobile,
+}) => {
+  await editList(page, "Boda de Ana");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page
+    .getByRole("combobox", { name: "Ocasión", exact: true })
+    .selectOption("wedding");
+  await page.getByLabel("Fecha").fill("2027-11-14");
+  await page.getByLabel("Tema prediseñado").selectOption("christmas");
+  await expect(page.getByLabel("Color de fondo")).toHaveValue("#edf8ed");
+  await page.getByLabel("Color de fondo").fill("#cceaff");
+  await page.getByLabel("Color de acento").fill("#193c70");
+
+  const upload = button("Subir portada");
+  const file = page.getByLabel("Subir imagen", { exact: false });
+  await file.setInputFiles({
+    name: "grande.png",
+    mimeType: "image/png",
+    buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
+  });
+  await upload.click();
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
+    "hasta 5 MB"
+  );
+  const photo = Buffer.alloc(5 * 1024 * 1024);
+  (await upload.screenshot()).copy(photo);
+  await file.setInputFiles({
+    name: "boda.png",
+    mimeType: "image/png",
+    buffer: photo,
+  });
+  await upload.click();
+  await expect(button("Quitar portada personalizada")).toBeVisible();
+
+  await button("Regalos").click();
+  await addGift(page, {
+    name: "Álbum",
+    price: "60",
+    currency: "PEN",
+    priority: "love",
+    image: true,
+  });
+  await enableShare(page);
+
+  const color = "rgb(204, 234, 255)";
+  const heading = page.getByRole("heading", { name: "Boda de Ana", level: 3 });
+  await expect(heading.locator("../..")).toHaveCSS("background-color", color);
+  const source = page.url();
+  const url = await page
+    .getByLabel("Enlace privado", { exact: true })
+    .inputValue();
+  const guest = await browser.newPage({
+    viewport: page.viewportSize(),
+    isMobile,
+    hasTouch: isMobile,
+  });
+  try {
+    await guest.goto(url);
+    const title = guest.getByRole("heading", { name: "Boda de Ana", level: 1 });
+    const themed = title.locator("../..");
+    await expect(themed).toHaveCSS("background-color", color);
+    await expect(themed).toHaveCSS("border-top-color", "rgb(25, 60, 112)");
+    const sharedCover = themed.locator("img");
+    await expect(sharedCover).not.toHaveJSProperty("naturalWidth", 0);
+    const coverUrl = new URL(String(await sharedCover.getAttribute("src")), url)
+      .href;
+    const metadata = await guest.request.get(url, {
+      headers: { "User-Agent": "WhatsApp/2.26" },
+    });
+    expect(await metadata.text()).toContain(
+      `property="og:image" content="${coverUrl}"`
+    );
+
+    await button("Duplicar lista").click();
+    await expect(page).not.toHaveURL(source);
+    await expect(page.getByLabel("Fecha")).toHaveValue("");
+    await expect(page.getByLabel("Tema prediseñado")).toHaveValue("christmas");
+    await expect(page.getByLabel("Color de fondo")).toHaveValue("#cceaff");
+    await expect(button("Quitar portada personalizada")).toBeVisible();
+    const copyCover = page.locator('img[src*="/cover/"]');
+    await expect(copyCover).not.toHaveJSProperty("naturalWidth", 0);
+    const privateCopyCover = new URL(
+      String(await copyCover.getAttribute("src")),
+      page.url()
+    ).href;
+    expect((await guest.request.get(privateCopyCover)).status()).toBe(404);
+
+    await page.getByLabel("Nombre de la lista").fill("Otra boda");
+    await button("Vista previa").click();
+    await expect(button("Activar lista")).toBeEnabled();
+    await expect(
+      page.getByLabel("Enlace privado", { exact: true })
+    ).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Álbum" })).toBeVisible();
+    await expect(page.getByRole("article").locator("img")).not.toHaveJSProperty(
+      "naturalWidth",
+      0
+    );
+
+    await page.goto(source);
+    await expect(
+      page.getByRole("heading", { name: "Boda de Ana", level: 1 })
+    ).toBeVisible();
+    await button("Desactivar enlace").click();
+    await expect(
+      page.getByLabel("Enlace privado", { exact: true })
+    ).toHaveCount(0);
+    expect((await guest.request.get(coverUrl)).status()).toBe(404);
+  } finally {
+    await guest.close();
+  }
+});
+
+test("guardar y quitar una lista usa el enlace vigente de la cuenta invitada", async ({
+  page,
+  browser,
+}) => {
+  await editList(page, "Graduación de Luz");
+  await enableShare(page);
+  const original = await page
+    .getByLabel("Enlace privado", { exact: true })
+    .inputValue();
+  const guest = await browser.newPage({ viewport: page.viewportSize() });
+  try {
+    await guest.goto(original);
+    await expect(
+      guest.getByRole("heading", { name: "Graduación de Luz" })
+    ).toBeVisible();
+    const save = guest.getByRole("button", {
+      name: "Guardar lista",
+      exact: true,
+    });
+    await expect(save).toHaveCount(0);
+
+    await guest.goto("/es/lists");
+    await guest.getByRole("button", { name: "Google" }).click();
+    await guest.getByRole("link", { name: "Mis listas" }).click();
+    await guest.goto(original);
+    await save.click();
+    await guest
+      .getByRole("link", { name: "Listas guardadas", exact: true })
+      .click();
+    await guest
+      .getByRole("link", { name: "Graduación de Luz", exact: true })
+      .click();
+    await expect(
+      guest.getByRole("heading", { name: "Graduación de Luz" })
+    ).toBeVisible();
+    await guest.getByRole("link", { name: "English" }).click();
+    await guest.getByRole("link", { name: "Saved lists", exact: true }).click();
+    await guest
+      .getByRole("button", { name: "Remove from saved lists" })
+      .click();
+    await expect(
+      guest.getByText("You haven’t saved any lists yet.")
+    ).toBeVisible();
+
+    await guest.goto(original);
+    await save.click();
+    await expect(
+      guest.getByRole("button", { name: "Quitar de listas guardadas" })
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Sustituir enlace" }).click();
+    await expect(
+      page.getByLabel("Enlace privado", { exact: true })
+    ).not.toHaveValue(original);
+    await guest
+      .getByRole("link", { name: "Listas guardadas", exact: true })
+      .click();
+    await expect(
+      guest.getByText("Todavía no tienes listas guardadas.")
+    ).toBeVisible();
+    expect((await guest.goto(original))?.status()).toBe(404);
+  } finally {
+    await guest.close();
+  }
+});

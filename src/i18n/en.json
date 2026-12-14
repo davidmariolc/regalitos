@@ -61,7 +61,28 @@
     "deleteFailed": "We couldn’t delete your account. Please try again.",
     "lists": "My lists"
   },
+  "SavedLists": {
+    "title": "Saved lists",
+    "back": "My lists",
+    "save": "Save list",
+    "remove": "Remove from saved lists",
+    "empty": "You haven’t saved any lists yet.",
+    "error": "We couldn’t load your saved lists.",
+    "changeError": "We couldn’t update the saved list. Try again."
+  },
   "Lists": {
+    "theme": "Theme",
+    "preset": "Preset theme",
+    "occasionTheme": "Match the occasion",
+    "accent": "Accent color",
+    "background": "Background color",
+    "coverSection": "List image",
+    "customCover": "Upload image (JPG, PNG, or WebP · 5 MB)",
+    "uploadCover": "Upload cover",
+    "removeCover": "Remove custom cover",
+    "duplicate": "Duplicate list",
+    "duplicateFailed": "We couldn’t duplicate the list. Try again.",
+    "savedLists": "Saved lists",
     "title": "My lists",
     "settings": "Account settings",
     "create": "Create list",

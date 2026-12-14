@@ -170,26 +170,6 @@ export function SharedGallery({
   );
 
   useEffect(() => {
-    const content = document.querySelector<HTMLElement>("#shared-list-content");
-    function hide(event: PageTransitionEvent) {
-      if (event.persisted && content) {
-        content.hidden = true;
-      }
-    }
-    function revalidate(event: PageTransitionEvent) {
-      if (event.persisted) {
-        window.location.reload();
-      }
-    }
-    window.addEventListener("pagehide", hide);
-    window.addEventListener("pageshow", revalidate);
-    return () => {
-      window.removeEventListener("pagehide", hide);
-      window.removeEventListener("pageshow", revalidate);
-    };
-  }, []);
-
-  useEffect(() => {
     if (!list.is_guest) {
       return;
     }

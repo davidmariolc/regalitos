@@ -7,15 +7,17 @@ import {
   reservationRealtime,
 } from "@/features/reservations/data/reservations";
 import { CreatorReservationSummary } from "@/features/reservations/ui/creator-reservations";
+import { getPathname } from "@/i18n/navigation";
 
 export const metadata = { robots: { index: false, follow: false } };
 
 export default async function EditList({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string; locale: string }>;
 }) {
-  const list = await getList((await params).id);
+  const { id, locale } = await params;
+  const list = await getList(id);
   const [gifts, reservations] = await Promise.all([
     list ? listGifts(list.id) : null,
     list?.mode === "other" ? getCreatorReservations(list.id) : null,
@@ -26,6 +28,14 @@ export default async function EditList({
   }
   return (
     <ListEditor
+      cover={
+        list.cover_image_id
+          ? getPathname({
+              href: `/lists/${id}/cover/${list.cover_image_id}`,
+              locale,
+            })
+          : undefined
+      }
       gifts={gifts}
       key={list.id}
       list={list}

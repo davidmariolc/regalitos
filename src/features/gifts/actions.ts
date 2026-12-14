@@ -3,8 +3,8 @@ import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 import { z } from "zod";
 import { creatorClient, getList } from "@/features/lists/data/lists";
-import { removeImage, uploadImage } from "./data/gifts";
 import { importGift } from "./data/import";
+import { removeImage, uploadImage } from "./data/storage";
 import { defaultQuantity, giftDetails, shopLink } from "./domain/gift";
 
 export async function suggestGift(list: string, link: string) {

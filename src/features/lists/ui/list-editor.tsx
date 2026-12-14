@@ -19,11 +19,13 @@ export function ListEditor({
   list,
   gifts,
   site,
+  cover,
   children,
 }: {
   list: GiftList;
   gifts: SavedGift[];
   site: string | undefined;
+  cover?: string;
   children?: ReactNode;
 }) {
   const t = useTranslations("Lists");
@@ -105,7 +107,9 @@ export function ListEditor({
         <h2 className="sr-only">{t(details.step)}</h2>
         {details.step === "customize" && (
           <Personalization
+            cover={cover}
             details={details}
+            id={list.id}
             locked={list.mode_locked}
             onEdit={edit}
           />
@@ -115,7 +119,7 @@ export function ListEditor({
         )}
         {details.step === "preview" && (
           <div className="border-border overflow-hidden rounded-3xl border">
-            <ListPreview list={details} />
+            <ListPreview cover={cover} list={details} />
             <CreatorGifts gifts={gifts} list={list.id} preview />
           </div>
         )}
