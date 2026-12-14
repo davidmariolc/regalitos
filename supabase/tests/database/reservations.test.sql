@@ -26,15 +26,28 @@ select throws_ok(
   $$select public.creator_gift_reservations('a7000000-0000-4000-8000-000000000002')$$,
   '42501', null, 'El invitado no puede consultar nombres de invitados');
 select throws_ok(
-  $$select public.reservation_test_email(gen_random_uuid())$$,
+  $$select public.claim_reservation_test_email(gen_random_uuid())$$,
   '42501', null, 'El invitado no puede acceder a correos ni enlaces del buzón de salida');
 
 reset role;
 select is((select expires_at - requested_at from private.gift_reservations where email = 'luis@example.test'),
   interval '15 minutes', 'La reserva provisional dura exactamente 15 minutos');
-select set_config('test.expired', e.details ->> 'token', true)
+select set_config('test.expired', e.details ->> 'token', true),
+  set_config('test.mail', e.id::text, true)
 from private.reservation_events as e join private.gift_reservations as r on r.id = e.reservation_id
 where e.kind = 'confirmation_requested' and r.email = 'luis@example.test';
+set local role service_role;
+select is(public.claim_reservation_test_email(current_setting('test.mail')::uuid) ->> 'email',
+  'luis@example.test', 'El adaptador de prueba recoge el mensaje confirmado en el buzón de salida');
+select ok(public.claim_reservation_test_email(current_setting('test.mail')::uuid) is null,
+  'Otro envío no recoge un evento en curso');
+select public.finish_reservation_test_email(current_setting('test.mail')::uuid, false);
+select ok(public.claim_reservation_test_email(current_setting('test.mail')::uuid) is not null,
+  'Un fallo de Mailpit deja el evento disponible para reintentar');
+select public.finish_reservation_test_email(current_setting('test.mail')::uuid, true);
+select ok(public.claim_reservation_test_email(current_setting('test.mail')::uuid) is null,
+  'Un mensaje ya enviado no se envía otra vez');
+reset role;
 update private.gift_reservations set expires_at = clock_timestamp() - interval '1 second'
 where email = 'luis@example.test';
 set local role anon;
@@ -73,10 +86,11 @@ where e.kind = 'confirmation_requested' and r.email in (
 set local role anon;
 select is(public.confirm_gift_reservation(current_setting('test.confirm_eva')::uuid) ->> 'status',
   'confirmed', 'La unidad liberada se confirma para el segundo invitado');
-select is(public.confirm_gift_reservation(current_setting('test.confirm_rocio')::uuid) ->> 'status',
+select set_config('test.confirmed_rocio', public.confirm_gift_reservation(current_setting('test.confirm_rocio')::uuid)::text, true);
+select is(current_setting('test.confirmed_rocio')::jsonb ->> 'status',
   'confirmed', 'La confirmación dentro del plazo conserva las unidades');
 select is(public.confirm_gift_reservation(current_setting('test.confirm_rocio')::uuid),
-  '{"status":"confirmed"}', 'Una segunda confirmación es idempotente');
+  current_setting('test.confirmed_rocio')::jsonb, 'Una segunda confirmación reutiliza el mismo evento');
 select is(public.confirm_gift_reservation(current_setting('test.confirm_alex')::uuid) ->> 'status',
   'confirmed', 'La segunda reserva de la lista se confirma independientemente');
 select ok(public.personal_gift_reservation(current_setting('test.confirm_rocio')::uuid) is null,
@@ -120,14 +134,18 @@ select is(public.creator_gift_reservations('a7000000-0000-4000-8000-000000000005
   '[]'::jsonb, 'Otra cuenta no obtiene las reservas por id');
 set local role anon;
 set local request.jwt.claims = '{}';
-select is(public.manage_gift_reservation(current_setting('test.manage_rocio')::uuid, 'buy', 3),
+select is(public.manage_gift_reservation(current_setting('test.manage_rocio')::uuid, 2, 'buy', 3),
   'ok', 'Se puede comprar tres de cinco');
 select is(public.shared_list_gallery('a7000000-0000-4000-8000-000000000006') #> '{gifts,0,units}',
   '{"available":2,"reserved":0,"purchased":3}', 'La compra parcial libera dos unidades');
-select is(public.manage_gift_reservation(current_setting('test.manage_rocio')::uuid, 'undo'),
+select is(public.manage_gift_reservation(current_setting('test.manage_rocio')::uuid, 3, 'undo'),
   'ok', 'El enlace personal permite deshacer la compra');
 select is(public.shared_list_gallery('a7000000-0000-4000-8000-000000000006') #> '{gifts,0,units}',
   '{"available":2,"reserved":3,"purchased":0}', 'Deshacer no recupera las unidades ya liberadas');
+select is(public.manage_gift_reservation(current_setting('test.manage_rocio')::uuid, 2, 'buy', 3),
+  'changed', 'Una compra desde una pestaña desactualizada no se aplica a la nueva versión');
+select is(public.personal_gift_reservation(current_setting('test.manage_rocio')::uuid) ->> 'status',
+  'reserved', 'La escritura obsoleta no modifica la reserva');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a7000000-0000-4000-8000-000000000001","app_metadata":{"provider":"google"}}';
@@ -147,11 +165,11 @@ set local role anon;
 set local request.jwt.claims = '{}';
 select ok(public.shared_list_gallery('a7000000-0000-4000-8000-000000000006') is null,
   'El invitado pierde el acceso a la galería archivada y revocada');
-select is(public.manage_gift_reservation(current_setting('test.manage_rocio')::uuid, 'cancel'),
+select is(public.manage_gift_reservation(current_setting('test.manage_rocio')::uuid, 4, 'cancel'),
   'ok', 'El enlace personal sigue permitiendo cancelar una reserva archivada y revocada');
 select is(public.personal_gift_reservation(current_setting('test.manage_rocio')::uuid),
-  '{"gift":"Cuaderno","quantity":3,"status":"cancelled"}'::jsonb,
-  'El enlace personal solo devuelve su propio regalo, cantidad y estado');
+  '{"gift":"Cuaderno","quantity":3,"status":"cancelled","version":5}'::jsonb,
+  'El enlace personal solo devuelve la gestión de su propia reserva');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a7000000-0000-4000-8000-000000000001","app_metadata":{"provider":"google"}}';

@@ -133,7 +133,6 @@ export function SharedGallery({
   const [selected, setSelected] = useState<{
     id: string;
     name: string;
-    available: number;
   } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -141,11 +140,7 @@ export function SharedGallery({
     (gift: SharedGift, button: HTMLButtonElement) => {
       if (gift.units?.available) {
         trigger.current = button;
-        setSelected({
-          id: gift.id,
-          name: gift.name,
-          available: gift.units.available,
-        });
+        setSelected({ id: gift.id, name: gift.name });
       }
     },
     []
@@ -209,6 +204,8 @@ export function SharedGallery({
   }, [list.is_guest, token]);
 
   const results = filterSharedGifts(list.gifts, filters);
+  const selectedAvailability =
+    list.gifts.find((gift) => gift.id === selected?.id)?.units?.available ?? 0;
 
   return (
     <section aria-labelledby="shared-gifts" className="mt-7">
@@ -327,7 +324,7 @@ export function SharedGallery({
       </div>
       {!!selected && (
         <ReserveDialog
-          gift={selected}
+          gift={{ ...selected, available: selectedAvailability }}
           onClose={closeReservation}
           onCloseAutoFocus={restoreFocus}
           token={token}

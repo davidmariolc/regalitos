@@ -12,23 +12,29 @@ const message = z.object({
   email: z.email(),
 });
 
-export async function deliverToTestMailbox(eventId?: string) {
+export async function deliverToTestMailbox(eventId?: string | null) {
   const url = process.env.RESERVATION_MAILPIT_URL;
   const site = process.env.SITE_URL;
   if (!(url && site && eventId)) {
     return;
   }
 
+  const admin = serviceClient();
+  if (!admin) {
+    return;
+  }
+  let claimed = false;
+  let delivered = false;
   try {
     const mailbox = new URL(url);
     if (mailbox.protocol !== "http:" || mailbox.hostname !== "127.0.0.1") {
       return;
     }
-    const admin = serviceClient();
-    const result = await admin?.rpc("reservation_test_email", {
+    const result = await admin.rpc("claim_reservation_test_email", {
       event_id: eventId,
     });
-    const { data } = message.safeParse(result?.data);
+    claimed = result.data !== null;
+    const { data } = message.safeParse(result.data);
     if (!data) {
       return;
     }
@@ -55,12 +61,15 @@ export async function deliverToTestMailbox(eventId?: string) {
       redirect: "error",
       signal: AbortSignal.timeout(3000),
     });
-    if (sent.ok) {
-      await admin?.rpc("mark_reservation_test_email_sent", {
+    delivered = sent.ok;
+  } catch {
+    // El evento queda disponible si no se pudo enviar al buzón local.
+  } finally {
+    if (claimed) {
+      await admin.rpc("finish_reservation_test_email", {
         event_id: eventId,
+        sent: delivered,
       });
     }
-  } catch {
-    // El evento queda en el buzón de salida si el buzón local no está disponible.
   }
 }

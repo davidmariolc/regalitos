@@ -22,6 +22,7 @@ export const personalReservation = z.object({
   gift: z.string(),
   quantity: z.int().positive(),
   status: z.enum([...commitmentStatus.options, "cancelled", "removed"]),
+  version: z.int().positive(),
 });
 
 export const creatorReservations = z.array(
@@ -47,7 +48,7 @@ export const reservationResult = z.object({
     "invalid",
     "limited",
   ]),
-  event_id: z.uuid().optional(),
+  event_id: z.uuid().nullish(),
 });
 
 export const reservationPath = (purpose: "confirm" | "manage", code: string) =>

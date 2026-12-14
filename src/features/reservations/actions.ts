@@ -72,6 +72,7 @@ export async function confirmReservation(code: string): Promise<string> {
 
 export async function manageReservation(
   code: string,
+  version: number,
   _previous: string,
   form: FormData
 ): Promise<string> {
@@ -85,6 +86,7 @@ export async function manageReservation(
   const { data } = input;
   const result = await (await accountClient())?.rpc("manage_gift_reservation", {
     code,
+    expected_version: version,
     operation: data.operation,
     units: data.operation === "buy" ? data.quantity : null,
   });

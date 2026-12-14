@@ -172,7 +172,7 @@
     "submit": "Hold units",
     "sending": "One moment…",
     "pending": "The units are on hold for 15 minutes.",
-    "checkInbox": "Open the link we emailed you to confirm your reservation.",
+    "checkInbox": "Check your email and open the link to confirm your reservation.",
     "unavailable": "The requested units are no longer available or the link is invalid.",
     "closed": "This list no longer accepts reservations through this link.",
     "invalid": "Check your details and try again.",

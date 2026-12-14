@@ -1,6 +1,6 @@
 # Regalitos
 
-[Entrega 05](https://github.com/davidmariolc/regalitos/issues/6) del
+[Entrega 06](https://github.com/davidmariolc/regalitos/issues/7) del
 [PRD de Regalitos](https://github.com/davidmariolc/regalitos/issues/1).
 Los invitados pueden usar la lista de ejemplo sin cuenta. La demo simula
 el guardado y conserva los regalos en la pestaña al cambiar de idioma.
@@ -15,6 +15,13 @@ con un mensaje por WhatsApp o descargar un QR. Los invitados pueden abrirlo
 sin cuenta y filtrar por disponibilidad, presupuesto, moneda y prioridad.
 Al desactivar el enlace o generar otro, la lista se conserva y el acceso
 anterior deja de funcionar.
+
+Los invitados pueden apartar unidades durante 15 minutos y confirmar su
+reserva por correo. El enlace personal permite cancelarla, marcar una
+compra parcial o completa y deshacerla. Los recuentos de la galería se
+actualizan en tiempo real. El creador ve los nombres de quienes confirmaron
+solo en «Para otra persona». Para probar el correo, sigue la
+[guía del buzón local](supabase/README.md#reservas-y-buzón-local).
 
 En «Regalos» puedes añadir hasta 100 regalos, editarlos y eliminarlos.
 Escribe el nombre o pega un enlace de compra y pulsa «Importar». Revisa
@@ -67,7 +74,7 @@ pnpm test:e2e
   Repite `pnpm build` tras modificar la aplicación. Las pruebas usan el SDK
   real y un servidor HTTP de prueba en el puerto 3101 que simula Supabase
   Auth, el consentimiento de Google y la API de listas sin credenciales reales.
-- El trabajo `accounts` de CI prueba las políticas RLS y el borrado en una
+- El trabajo `accounts` de CI prueba las políticas RLS, el borrado y las reservas en una
   [base de Supabase local](supabase/README.md) con Docker.
 
 ## Organización
@@ -81,6 +88,8 @@ pnpm test:e2e
   límite de activas también se aplican en PostgreSQL.
 - `src/features/gifts` separa el formulario y la lista en `ui`, las reglas
   de Zod en `domain` y los datos de ejemplo en `data`.
+- `src/features/reservations` contiene el formulario, la confirmación,
+  la gestión con enlace personal y el adaptador del buzón de prueba.
 - `src/shared/ui` contiene los componentes de shadcn/ui adaptados al proyecto.
   Los alias están en `components.json` y la utilidad de clases en `src/shared/lib`.
 - `src/i18n` contiene los mensajes y la configuración de next-intl.

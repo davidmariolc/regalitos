@@ -89,10 +89,12 @@ export function ReserveDialog({
                   value={details.quantity}
                 />
               </label>
-              {!!result && <p role="alert">{t(result)}</p>}
+              {(result || gift.available === 0) && (
+                <p role="alert">{t(result || "unavailable")}</p>
+              )}
               <Button
                 className="justify-self-start"
-                disabled={pending}
+                disabled={pending || gift.available === 0}
                 type="submit"
               >
                 {t(pending ? "sending" : "submit")}

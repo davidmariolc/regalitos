@@ -10,6 +10,7 @@ create table private.gift_reservations (
   locale text not null check (locale in ('es', 'en')),
   quantity integer not null check (quantity > 0),
   status text not null check (status in ('pending', 'reserved', 'purchased', 'cancelled', 'removed')),
+  version integer not null default 1,
   requested_at timestamptz not null,
   expires_at timestamptz not null,
   confirmed_at timestamptz,
@@ -19,7 +20,8 @@ create table private.gift_reservations (
 
 create index gift_reservations_gift on private.gift_reservations (gift_id, status);
 create index gift_reservations_list on private.gift_reservations (list_id);
-create index gift_reservations_email on private.gift_reservations (email, requested_at);
+create index gift_reservations_mail_rate
+  on private.gift_reservations (list_id, email, requested_at);
 
 create table private.reservation_events (
   id uuid primary key default gen_random_uuid(),
@@ -30,6 +32,7 @@ create table private.reservation_events (
   )),
   details jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default clock_timestamp(),
+  test_claimed_at timestamptz,
   test_delivered_at timestamptz
 );
 create index reservation_events_reservation
@@ -108,7 +111,6 @@ begin
     return '{"status":"invalid"}';
   end if;
 
-  perform pg_advisory_xact_lock(hashtextextended(normalized_email, 7));
   -- Validar el enlace y bloquear su revocación mientras se apartan unidades.
   select * into target_list from public.gift_lists as l
   where l.share_token = token and l.status = 'active'
@@ -118,6 +120,7 @@ begin
     return '{"status":"closed"}';
   end if;
 
+  perform pg_advisory_xact_lock(hashtextextended(target_list.id::text || ':' || normalized_email, 7));
   select * into target_gift from public.gifts as g
   where g.id = gift and g.list_id = target_list.id for update;
   if not found then
@@ -129,7 +132,8 @@ begin
     return '{"status":"unavailable"}';
   end if;
   if (select count(*) from private.gift_reservations as r
-      where r.email = normalized_email and r.requested_at > as_of - interval '15 minutes') >= 8 then
+      where r.list_id = target_list.id and r.email = normalized_email
+        and r.requested_at > as_of - interval '15 minutes') >= 8 then
     return '{"status":"limited"}';
   end if;
 
@@ -174,7 +178,9 @@ begin
   select * into reservation from private.gift_reservations as r where r.id = reservation.id for update;
 
   if reservation.confirmed_at is not null then
-    return '{"status":"confirmed"}';
+    select e.id into event_id from private.reservation_events as e
+    where e.reservation_id = reservation.id and e.kind = 'confirmed';
+    return jsonb_build_object('status', 'confirmed', 'event_id', event_id);
   end if;
   as_of := clock_timestamp();
   if reservation.status <> 'pending' or reservation.expires_at <= as_of then
@@ -182,7 +188,7 @@ begin
   end if;
 
   update private.gift_reservations
-  set status = 'reserved', confirmed_at = as_of,
+  set status = 'reserved', confirmed_at = as_of, version = version + 1,
     personal_hash = sha256(convert_to(personal_code::text, 'UTF8'))
   where id = reservation.id;
   insert into private.gift_list_first_reservations values (reservation.list_id, as_of)
@@ -203,14 +209,17 @@ returns jsonb
 language sql stable security definer set search_path = ''
 as $$
   select jsonb_build_object(
-    'gift', coalesce(g.name, r.gift_name), 'quantity', r.quantity, 'status', r.status
+    'gift', coalesce(g.name, r.gift_name), 'quantity', r.quantity,
+    'status', r.status, 'version', r.version
   )
   from private.gift_reservations as r
   left join public.gifts as g on g.id = r.gift_id
   where r.personal_hash = sha256(convert_to(code::text, 'UTF8'));
 $$;
 
-create function public.manage_gift_reservation(code uuid, operation text, units integer default null)
+create function public.manage_gift_reservation(
+  code uuid, expected_version integer, operation text, units integer default null
+)
 returns text
 language plpgsql security definer set search_path = ''
 as $$
@@ -230,11 +239,15 @@ begin
   perform 1 from public.gifts as g where g.id = reservation.gift_id for update;
   select * into reservation from private.gift_reservations as r where r.id = reservation.id for update;
 
+  if operation = 'cancel' and reservation.status = 'cancelled' then
+    return 'ok';
+  end if;
+  if reservation.version is distinct from expected_version then
+    return 'changed';
+  end if;
+
   new_quantity := reservation.quantity;
-  if operation = 'cancel' and reservation.status in ('reserved', 'cancelled') then
-    if reservation.status = 'cancelled' then
-      return 'ok';
-    end if;
+  if operation = 'cancel' and reservation.status = 'reserved' then
     new_status := 'cancelled';
     event_kind := 'cancelled';
   elsif operation = 'buy' and reservation.status = 'reserved'
@@ -249,7 +262,8 @@ begin
     return 'changed';
   end if;
 
-  update private.gift_reservations set status = new_status, quantity = new_quantity
+  update private.gift_reservations
+  set status = new_status, quantity = new_quantity, version = version + 1
   where id = reservation.id;
   insert into private.reservation_events (reservation_id, kind, details)
   values (reservation.id, event_kind,
@@ -330,7 +344,8 @@ begin
     from private.gift_reservations as r
     where r.gift_id = old.id and r.status in ('reserved', 'purchased');
 
-    update private.gift_reservations set status = 'removed', gift_name = old.name
+    update private.gift_reservations
+    set status = 'removed', gift_name = old.name, version = version + 1
     where gift_id = old.id and status in ('pending', 'reserved', 'purchased');
   else
     select * into target_list from public.gift_lists as l where l.id = new.list_id;
@@ -371,26 +386,30 @@ create trigger reservation_list_changed after update of status, share_token or d
 
 -- El adaptador de Mailpit usa eventos ya escritos. Nunca recibe el mensaje del
 -- cliente, y solo el servidor puede leer el destinatario o el enlace.
-create function public.reservation_test_email(event_id uuid)
+create function public.claim_reservation_test_email(event_id uuid)
 returns jsonb
-language sql stable security definer set search_path = ''
+language sql security definer set search_path = ''
 as $$
-  select jsonb_build_object('kind', e.kind, 'token', e.details -> 'token',
-    'locale', r.locale, 'email', r.email)
-  from private.reservation_events as e
-  join private.gift_reservations as r on r.id = e.reservation_id
-  where e.id = event_id and e.test_delivered_at is null and (
-    (e.kind = 'confirmation_requested' and r.status = 'pending' and r.expires_at > statement_timestamp())
-    or e.kind = 'confirmed'
-  );
+  update private.reservation_events as e set test_claimed_at = statement_timestamp()
+  from private.gift_reservations as r
+  where e.id = event_id and e.reservation_id = r.id and e.test_delivered_at is null
+    and (e.test_claimed_at is null or e.test_claimed_at < statement_timestamp() - interval '30 seconds')
+    and (
+      (e.kind = 'confirmation_requested' and r.status = 'pending' and r.expires_at > statement_timestamp())
+      or e.kind = 'confirmed'
+    )
+  returning jsonb_build_object('kind', e.kind, 'token', e.details -> 'token',
+    'locale', r.locale, 'email', r.email);
 $$;
 
-create function public.mark_reservation_test_email_sent(event_id uuid)
+create function public.finish_reservation_test_email(event_id uuid, sent boolean)
 returns void
 language sql security definer set search_path = ''
 as $$
-  update private.reservation_events set test_delivered_at = clock_timestamp()
-  where id = event_id and test_delivered_at is null;
+  update private.reservation_events
+  set test_claimed_at = null,
+    test_delivered_at = case when sent then clock_timestamp() end
+  where id = event_id and test_claimed_at is not null and test_delivered_at is null;
 $$;
 
 revoke all on function private.gift_commitments(uuid, timestamptz),
@@ -398,12 +417,12 @@ revoke all on function private.gift_commitments(uuid, timestamptz),
   private.reservation_list_changed() from public, anon, authenticated;
 revoke all on function public.request_gift_reservation(uuid, uuid, text, text, integer, text),
   public.confirm_gift_reservation(uuid), public.personal_gift_reservation(uuid),
-  public.manage_gift_reservation(uuid, text, integer), public.creator_gift_reservations(uuid),
-  public.reservation_test_email(uuid), public.mark_reservation_test_email_sent(uuid)
+  public.manage_gift_reservation(uuid, integer, text, integer), public.creator_gift_reservations(uuid),
+  public.claim_reservation_test_email(uuid), public.finish_reservation_test_email(uuid, boolean)
   from public, anon, authenticated;
 grant execute on function public.request_gift_reservation(uuid, uuid, text, text, integer, text),
   public.confirm_gift_reservation(uuid), public.personal_gift_reservation(uuid),
-  public.manage_gift_reservation(uuid, text, integer) to anon, authenticated;
+  public.manage_gift_reservation(uuid, integer, text, integer) to anon, authenticated;
 grant execute on function public.creator_gift_reservations(uuid) to authenticated;
-grant execute on function public.reservation_test_email(uuid),
-  public.mark_reservation_test_email_sent(uuid) to service_role;
+grant execute on function public.claim_reservation_test_email(uuid),
+  public.finish_reservation_test_email(uuid, boolean) to service_role;

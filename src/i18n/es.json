@@ -172,7 +172,7 @@
     "submit": "Apartar unidades",
     "sending": "Un momento…",
     "pending": "Las unidades quedan apartadas durante 15 minutos.",
-    "checkInbox": "Abre el enlace que enviamos a tu correo para confirmar la reserva.",
+    "checkInbox": "Revisa tu correo y abre el enlace para confirmar la reserva.",
     "unavailable": "Las unidades solicitadas ya no están disponibles o el enlace no es válido.",
     "closed": "Esta lista ya no acepta reservas con este enlace.",
     "invalid": "Revisa los datos y vuelve a intentarlo.",

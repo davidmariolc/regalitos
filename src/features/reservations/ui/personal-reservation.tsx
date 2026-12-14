@@ -44,7 +44,7 @@ export function ManageReservation({
 }) {
   const t = useTranslations("Reservations");
   const [result, action, pending] = useActionState(
-    manageReservation.bind(null, code),
+    manageReservation.bind(null, code, reservation.version),
     ""
   );
   return (
