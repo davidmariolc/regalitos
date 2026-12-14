@@ -2,9 +2,14 @@ import { z } from "zod";
 
 const quantity = z.coerce.number().int().min(1).max(2_147_483_647);
 
+export const reservationEmailAddress = z
+  .string()
+  .trim()
+  .pipe(z.email().max(254));
+
 export const reservationInput = z.object({
   name: z.string().trim().min(1).max(120),
-  email: z.email().max(254),
+  email: reservationEmailAddress,
   quantity,
 });
 
@@ -50,6 +55,3 @@ export const reservationResult = z.object({
   ]),
   event_id: z.uuid().nullish(),
 });
-
-export const reservationPath = (purpose: "confirm" | "manage", code: string) =>
-  `/reservation/${purpose}/${code}`;

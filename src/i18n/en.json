@@ -196,7 +196,41 @@
     "cancel": "Cancel reservation",
     "creatorHeading": "Reservations for this list",
     "creatorEmpty": "There are no confirmed reservations yet.",
-    "confirmationEmail": "Confirm your reservation within 15 minutes.\n\n{link}",
-    "managementEmail": "Use this personal link to manage your reservation.\n\n{link}"
+    "recoveryHeading": "Recover your personal link",
+    "recoveryEmail": "Reservation email",
+    "recoverySubmit": "Send my link",
+    "recoveryResult": "If you have a reservation on this list, you’ll receive your personal link by email."
+  },
+  "ReservationEmails": {
+    "confirm": "Confirm my reservation",
+    "manage": "Manage my reservation",
+    "confirmation_requested": {
+      "subject": "Confirm your Regalitos reservation",
+      "body": "Confirm your reservation for “{gift}” within 15 minutes to keep the units you held."
+    },
+    "confirmed": {
+      "subject": "Your Regalitos reservation is confirmed",
+      "body": "Your reservation for “{gift}” is confirmed. Use your personal link to manage it."
+    },
+    "personal_link_recovered": {
+      "subject": "Your personal Regalitos link",
+      "body": "Use this personal link to manage your reservation for “{gift}”."
+    },
+    "reminder": {
+      "subject": "A reminder about your Regalitos reservation",
+      "body": "Your reservation for “{gift}” is still awaiting purchase. After you buy the gift, you can mark it as purchased."
+    },
+    "quantity_reduced": {
+      "subject": "The requested quantity changed on Regalitos",
+      "body": "The creator reduced the requested quantity for “{gift}”. Your reservation still stands."
+    },
+    "gift_deleted": {
+      "subject": "A gift was removed from a Regalitos list",
+      "body": "“{gift}” was removed from the list. You no longer need to fulfill your reservation."
+    },
+    "list_deleted": {
+      "subject": "A Regalitos list was deleted",
+      "body": "The list where you reserved “{gift}” was deleted. You no longer need to fulfill your reservation."
+    }
   }
 }

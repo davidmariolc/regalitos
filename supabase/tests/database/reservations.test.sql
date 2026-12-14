@@ -26,7 +26,7 @@ select throws_ok(
   $$select public.creator_gift_reservations('a7000000-0000-4000-8000-000000000002')$$,
   '42501', null, 'El invitado no puede consultar nombres de invitados');
 select throws_ok(
-  $$select public.claim_reservation_test_email(gen_random_uuid())$$,
+  $$select public.claim_reservation_email(gen_random_uuid())$$,
   '42501', null, 'El invitado no puede acceder a correos ni enlaces del buzón de salida');
 
 reset role;
@@ -37,15 +37,28 @@ select set_config('test.expired', e.details ->> 'token', true),
 from private.reservation_events as e join private.gift_reservations as r on r.id = e.reservation_id
 where e.kind = 'confirmation_requested' and r.email = 'luis@example.test';
 set local role service_role;
-select is(public.claim_reservation_test_email(current_setting('test.mail')::uuid) ->> 'email',
-  'luis@example.test', 'El adaptador de prueba recoge el mensaje confirmado en el buzón de salida');
-select ok(public.claim_reservation_test_email(current_setting('test.mail')::uuid) is null,
+select set_config('test.claim', public.claim_reservation_email(current_setting('test.mail')::uuid)::text, true);
+select is(current_setting('test.claim')::jsonb ->> 'email',
+  'luis@example.test', 'Solo el servicio recoge el correo de verificación');
+select ok(public.claim_reservation_email(current_setting('test.mail')::uuid) is null,
   'Otro envío no recoge un evento en curso');
-select public.finish_reservation_test_email(current_setting('test.mail')::uuid, false);
-select ok(public.claim_reservation_test_email(current_setting('test.mail')::uuid) is not null,
-  'Un fallo de Mailpit deja el evento disponible para reintentar');
-select public.finish_reservation_test_email(current_setting('test.mail')::uuid, true);
-select ok(public.claim_reservation_test_email(current_setting('test.mail')::uuid) is null,
+reset role;
+update private.reservation_events set mail_claimed_at = clock_timestamp() - interval '2 minutes'
+where id = current_setting('test.mail')::uuid;
+set local role service_role;
+select set_config('test.retry', public.claim_reservation_email(current_setting('test.mail')::uuid)::text, true);
+select is(current_setting('test.retry')::jsonb ->> 'id', current_setting('test.mail'),
+  'Un fallo deja el mensaje disponible con la misma clave de idempotencia');
+select public.finish_reservation_email(current_setting('test.mail')::uuid,
+  (current_setting('test.claim')::jsonb ->> 'lease')::uuid);
+select ok(public.claim_reservation_email(current_setting('test.mail')::uuid) is null,
+  'Terminar un envío anterior no interfiere con el reintento en curso');
+select public.finish_reservation_email(current_setting('test.mail')::uuid,
+  (current_setting('test.retry')::jsonb ->> 'lease')::uuid);
+reset role;
+update private.reservation_events set mail_claimed_at = null where id = current_setting('test.mail')::uuid;
+set local role service_role;
+select ok(public.claim_reservation_email(current_setting('test.mail')::uuid) is null,
   'Un mensaje ya enviado no se envía otra vez');
 reset role;
 update private.gift_reservations set expires_at = clock_timestamp() - interval '1 second'

@@ -38,13 +38,26 @@ export function ConfirmReservation({ code }: { code: string }) {
 export function ManageReservation({
   code,
   reservation,
+  onUpdated,
 }: {
   code: string;
   reservation: PersonalReservation;
+  onUpdated?: () => Promise<void>;
 }) {
   const t = useTranslations("Reservations");
   const [result, action, pending] = useActionState(
-    manageReservation.bind(null, code, reservation.version),
+    async (previous: string, form: FormData) => {
+      const status = await manageReservation(
+        code,
+        reservation.version,
+        previous,
+        form
+      );
+      if (status === "ok" || status === "changed") {
+        await onUpdated?.();
+      }
+      return status;
+    },
     ""
   );
   return (
@@ -62,6 +75,7 @@ export function ManageReservation({
             <Input
               aria-describedby="partial-purchase"
               defaultValue={reservation.quantity}
+              key={reservation.version}
               max={reservation.quantity}
               min={1}
               name="quantity"

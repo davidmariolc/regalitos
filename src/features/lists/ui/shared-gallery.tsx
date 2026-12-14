@@ -6,6 +6,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { ChangeEvent, MouseEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { currencies, priorities } from "@/features/gifts/domain/gift";
+import { RecoverReservationLink } from "@/features/reservations/ui/recover-reservation-link";
 import { ReserveDialog } from "@/features/reservations/ui/reserve-dialog";
 import type { RealtimeSettings } from "@/features/reservations/ui/use-reservation-updates";
 import { useReservationUpdates } from "@/features/reservations/ui/use-reservation-updates";
@@ -322,6 +323,7 @@ export function SharedGallery({
           </p>
         )}
       </div>
+      {!!list.is_guest && <RecoverReservationLink token={token} />}
       {!!selected && (
         <ReserveDialog
           gift={{ ...selected, available: selectedAvailability }}

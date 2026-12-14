@@ -30,7 +30,7 @@ Si ya tienes la base local, aplica primero las migraciones pendientes con
    entorno del servidor. Usa el mismo origen en `SITE_URL` y en el navegador,
    con HTTPS en producción. La clave secreta de Supabase se usa solo en el
    servidor para eliminar cuentas verificadas, gestionar archivos de regalos
-   y enviar al buzón de prueba. Mantén los secretos sin el prefijo
+   y procesar el buzón de salida de reservas. Mantén los secretos sin el prefijo
    `NEXT_PUBLIC_`.
 5. Abre «Mi cuenta», cancela el consentimiento y vuelve a entrar con Google.
    Comprueba el correo, cambia de idioma y cierra la sesión. Con una cuenta
@@ -101,6 +101,30 @@ URL. El adaptador de prueba solo acepta una dirección HTTP en `127.0.0.1`.
 Los recuentos se consultan de nuevo al recibir una señal privada de Realtime
 o al vencer el próximo apartado. El enlace privado autoriza la consulta de
 la galería y el enlace personal solo autoriza acciones sobre una reserva.
-Los eventos y sus destinatarios quedan en el esquema `private`. La integración
-de Resend, la recuperación de enlaces, los recordatorios y el envío de avisos
-usan ese buzón de salida en la entrega 7.
+Los eventos y sus destinatarios quedan en el esquema `private`.
+
+### Resend y Supabase Cron
+
+1. Verifica el dominio remitente en Resend y desactiva el seguimiento de
+   clics y aperturas. Configura `RESEND_API_KEY`, un remitente de ese dominio
+   en `RESERVATION_EMAIL_FROM` y el origen HTTPS de Regalitos en `SITE_URL`.
+2. Genera un secreto aleatorio para `RESERVATION_MAIL_SECRET` en Next.js.
+   En Supabase Vault crea `reservation_mail_secret` con el mismo valor y
+   `reservation_mail_url` con la URL completa de `/api/reservation-mail`.
+   En Docker Desktop, la URL local puede usar
+   `http://host.docker.internal:3000/api/reservation-mail` si Next.js
+   escucha en ese puerto. En local puedes usar Mailpit sin configurar Resend.
+3. Aplica las migraciones. El trabajo `regalitos-reservation-mail` verifica
+   cada minuto qué reservas cumplen siete días y llama al servidor para
+   procesar correos pendientes. Repite la solicitud de recuperación desde
+   una lista con un correo con reservas y otro sin ellas. La respuesta
+   visible coincide y solo el primero recibe enlaces. Comprueba ambos
+   idiomas desde el buzón.
+
+Los recordatorios quedan suspendidos mientras una lista está archivada y
+pueden enviarse al restaurarla si la compra sigue pendiente. Los reintentos
+usan una clave estable durante una ventana de 23 horas desde el primer
+intento, dentro de la garantía de idempotencia de Resend. Los códigos de
+los correos nuevos viajan en el fragmento del enlace y se envían al servidor
+en el cuerpo de una solicitud. Si se habilita telemetría, excluye los
+fragmentos, los cuerpos de estas solicitudes y el contenido del correo.

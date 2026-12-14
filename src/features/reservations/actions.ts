@@ -1,14 +1,17 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { after } from "next/server";
 import { getLocale } from "next-intl/server";
 import { accountClient } from "@/features/account/data/supabase";
 import { listId } from "@/features/lists/domain/list";
 import { shareToken } from "@/features/lists/domain/share";
-import { deliverToTestMailbox } from "./data/mailpit";
+import { deliverReservationEmails } from "./data/email";
+import { getPersonalReservation } from "./data/reservations";
 import {
   reservationAction,
   reservationCode,
+  reservationEmailAddress,
   reservationInput,
   reservationResult,
 } from "./domain";
@@ -48,7 +51,10 @@ export async function requestReservation(
   if (!data) {
     return "error";
   }
-  await deliverToTestMailbox(data.event_id);
+  const eventId = data.event_id;
+  if (eventId) {
+    after(() => deliverReservationEmails(eventId));
+  }
   if (data.status === "pending" || data.status === "unavailable") {
     refresh();
   }
@@ -66,8 +72,32 @@ export async function confirmReservation(code: string): Promise<string> {
     }
   );
   const { data } = reservationResult.safeParse(result?.data);
-  await deliverToTestMailbox(data?.event_id);
+  const eventId = data?.event_id;
+  if (eventId) {
+    after(() => deliverReservationEmails(eventId));
+  }
   return data?.status ?? "error";
+}
+
+export async function recoverReservationLink(
+  token: string,
+  _previous: boolean,
+  form: FormData
+): Promise<boolean> {
+  const email = reservationEmailAddress.safeParse(form.get("email"));
+  if (email.success && shareToken.safeParse(token).success) {
+    await (await accountClient())?.rpc("recover_reservation_links", {
+      token,
+      guest_email: email.data,
+    });
+  }
+  return true;
+}
+
+export async function openPersonalReservation(code: string) {
+  return reservationCode.safeParse(code).success
+    ? await getPersonalReservation(code)
+    : null;
 }
 
 export async function manageReservation(

@@ -196,7 +196,41 @@
     "cancel": "Cancelar reserva",
     "creatorHeading": "Reservas de esta lista",
     "creatorEmpty": "Todavía no hay reservas confirmadas.",
-    "confirmationEmail": "Confirma tu reserva antes de que pasen 15 minutos.\n\n{link}",
-    "managementEmail": "Usa este enlace personal para gestionar tu reserva.\n\n{link}"
+    "recoveryHeading": "Recupera tu enlace personal",
+    "recoveryEmail": "Correo de la reserva",
+    "recoverySubmit": "Envíame mi enlace",
+    "recoveryResult": "Si tienes una reserva en esta lista, recibirás tu enlace personal por correo."
+  },
+  "ReservationEmails": {
+    "confirm": "Confirmar mi reserva",
+    "manage": "Gestionar mi reserva",
+    "confirmation_requested": {
+      "subject": "Confirma tu reserva en Regalitos",
+      "body": "Confirma tu reserva de «{gift}» en 15 minutos para conservar las unidades que apartaste."
+    },
+    "confirmed": {
+      "subject": "Tu reserva en Regalitos está confirmada",
+      "body": "Tu reserva de «{gift}» está confirmada. Usa tu enlace personal para gestionarla."
+    },
+    "personal_link_recovered": {
+      "subject": "Tu enlace personal de Regalitos",
+      "body": "Usa este enlace personal para gestionar tu reserva de «{gift}»."
+    },
+    "reminder": {
+      "subject": "Recordatorio de tu reserva en Regalitos",
+      "body": "Tu reserva de «{gift}» sigue pendiente de compra. Cuando compres el regalo, puedes marcarlo como comprado."
+    },
+    "quantity_reduced": {
+      "subject": "Cambió la cantidad deseada en Regalitos",
+      "body": "El creador redujo la cantidad deseada de «{gift}». Tu reserva sigue vigente."
+    },
+    "gift_deleted": {
+      "subject": "Se eliminó un regalo de una lista de Regalitos",
+      "body": "Se eliminó «{gift}» de la lista. Ya no necesitas cumplir tu reserva."
+    },
+    "list_deleted": {
+      "subject": "Se eliminó una lista de Regalitos",
+      "body": "Se eliminó la lista donde reservaste «{gift}». Ya no necesitas cumplir tu reserva."
+    }
   }
 }

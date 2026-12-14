@@ -9,6 +9,8 @@ export function Header() {
   const locale = useLocale();
   const targetLocale = locale === "en" ? "es" : "en";
   const sharedList = path.startsWith("/share/");
+  const reservationLink =
+    path === "/reservation/confirm" || path === "/reservation/manage";
   const t = useTranslations("Account");
   const leaveShare = useCallback(
     (event: { preventDefault: () => void }) => {
@@ -19,16 +21,20 @@ export function Header() {
     },
     [locale, sharedList]
   );
-  const switchShareLanguage = useCallback(
+  const switchPrivateLanguage = useCallback(
     (event: { preventDefault: () => void }) => {
-      if (sharedList) {
+      if (sharedList || reservationLink) {
         event.preventDefault();
-        window.location.assign(
-          getPathname({ href: path, locale: targetLocale, forcePrefix: true })
-        );
+        const localizedPath = getPathname({
+          href: path,
+          locale: targetLocale,
+          forcePrefix: true,
+        });
+        const fragment = reservationLink ? window.location.hash : "";
+        window.location.assign(`${localizedPath}${fragment}`);
       }
     },
-    [path, sharedList, targetLocale]
+    [path, reservationLink, sharedList, targetLocale]
   );
   return (
     <header className="flex flex-wrap items-center justify-between gap-1 py-5 md:py-7">
@@ -50,7 +56,7 @@ export function Header() {
           className="hover:bg-accent flex min-h-11 items-center gap-2 rounded-full px-2 sm:px-3"
           href={path}
           locale={targetLocale}
-          onNavigate={switchShareLanguage}
+          onNavigate={switchPrivateLanguage}
           prefetch={false}
         >
           <Globe2 aria-hidden="true" className="size-5" />
