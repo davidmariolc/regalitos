@@ -8,7 +8,7 @@ import { recoverReservationLink } from "../actions";
 
 export function RecoverReservationLink({ token }: { token: string }) {
   const t = useTranslations("Reservations");
-  const [sent, action, pending] = useActionState(
+  const [submitted, action, pending] = useActionState(
     recoverReservationLink.bind(null, token),
     false
   );
@@ -17,7 +17,7 @@ export function RecoverReservationLink({ token }: { token: string }) {
       <summary className="w-fit cursor-pointer font-bold">
         {t("recoveryHeading")}
       </summary>
-      {sent ? (
+      {submitted ? (
         <p className="mt-3" role="status">
           {t("recoveryResult")}
         </p>

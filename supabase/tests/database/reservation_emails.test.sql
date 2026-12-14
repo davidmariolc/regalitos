@@ -34,8 +34,8 @@ select public.confirm_gift_reservation(code::uuid)
 from jsonb_array_elements_text(current_setting('test.confirmations')::jsonb) as codes(code);
 
 select is(
-  (select count(*) from public.recover_reservation_links('a8000000-0000-4000-8000-000000000003', ' LUZ@example.test ')),
-  (select count(*) from public.recover_reservation_links('a8000000-0000-4000-8000-000000000003', 'nobody@example.test')),
+  public.recover_reservation_links('a8000000-0000-4000-8000-000000000003', ' LUZ@example.test ')::text,
+  public.recover_reservation_links('a8000000-0000-4000-8000-000000000003', 'nobody@example.test')::text,
   'La respuesta de recuperación es idéntica con y sin reserva');
 select public.recover_reservation_links('a8000000-0000-4000-8000-000000000003', 'luz@example.test');
 
@@ -88,8 +88,24 @@ select ok(public.claim_reservation_email(current_setting('test.reminder')::uuid)
 reset role;
 update public.gift_lists set status = 'active' where id = 'a8000000-0000-4000-8000-000000000002';
 set local role service_role;
-select is(public.claim_reservation_email(current_setting('test.reminder')::uuid) ->> 'kind',
+select set_config('test.reminder_claim', public.claim_reservation_email(current_setting('test.reminder')::uuid)::text, true);
+select is(current_setting('test.reminder_claim')::jsonb ->> 'kind',
   'reminder', 'Restaurar reanuda el recordatorio pendiente');
+reset role;
+update public.gift_lists set status = 'archived' where id = 'a8000000-0000-4000-8000-000000000002';
+set local role service_role;
+select is(public.authorize_reservation_reminder(current_setting('test.reminder')::uuid,
+    (current_setting('test.reminder_claim')::jsonb ->> 'lease')::uuid), false,
+  'Archivar entre reclamo y despacho impide enviar el recordatorio');
+reset role;
+select ok((select mail_first_attempt_at is null from private.reservation_events
+  where id = current_setting('test.reminder')::uuid), 'Un recordatorio suspendido antes del envío conserva su ventana de reintentos');
+update public.gift_lists set status = 'active' where id = 'a8000000-0000-4000-8000-000000000002';
+set local role service_role;
+select set_config('test.reminder_claim', public.claim_reservation_email(current_setting('test.reminder')::uuid)::text, true);
+select is(public.authorize_reservation_reminder(current_setting('test.reminder')::uuid,
+    (current_setting('test.reminder_claim')::jsonb ->> 'lease')::uuid), true,
+  'Una reserva pendiente en una lista restaurada vuelve a autorizar el despacho');
 reset role;
 
 update public.gifts set quantity = 2 where id = 'a8000000-0000-4000-8000-000000000004';

@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { serviceClient } from "@/features/account/data/supabase";
 import { renderReservationEmail, reservationEmail } from "./email-template";
 
@@ -19,7 +20,7 @@ function mailConfiguration() {
   return null;
 }
 
-function sendReservationEmail(
+async function sendReservationEmail(
   config: NonNullable<ReturnType<typeof mailConfiguration>>,
   id: string,
   to: string,
@@ -32,7 +33,7 @@ function sendReservationEmail(
     signal: AbortSignal.timeout(4000),
   } as const;
   if (config.transport === "resend") {
-    return fetch("https://api.resend.com/emails", {
+    const response = await fetch("https://api.resend.com/emails", {
       ...options,
       headers: {
         Authorization: `Bearer ${config.key}`,
@@ -41,9 +42,28 @@ function sendReservationEmail(
       },
       body: JSON.stringify({ from: config.from, to, ...content }),
     });
+    return response.ok;
   }
-  return fetch(new URL("/api/v1/send", config.mailbox), {
+
+  // Mailpit no usa la clave de Resend. Busca el Message-ID por si el envío
+  // anterior se guardó pero el servidor perdió la respuesta.
+  const messageId = `${id}@regalitos.example.test`;
+  const search = new URL("/api/v1/search", config.mailbox);
+  search.searchParams.set("query", `message-id:${messageId}`);
+  const existing = await fetch(search, { ...options, method: "GET" });
+  if (!existing.ok) {
+    return false;
+  }
+  const { messages } = z
+    .object({ messages: z.array(z.object({ MessageID: z.string() })) })
+    .parse(await existing.json());
+  if (messages.some((message) => message.MessageID === messageId)) {
+    return true;
+  }
+
+  const response = await fetch(new URL("/api/v1/send", config.mailbox), {
     ...options,
+    signal: AbortSignal.timeout(4000),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       From: { Email: "regalitos@example.test" },
@@ -51,8 +71,10 @@ function sendReservationEmail(
       Subject: content.subject,
       Text: content.text,
       HTML: content.html,
+      Headers: { "Message-ID": `<${messageId}>` },
     }),
   });
+  return response.ok;
 }
 
 export async function deliverReservationEmails(eventId?: string) {
@@ -82,13 +104,22 @@ export async function deliverReservationEmails(eventId?: string) {
         continue;
       }
       const content = await renderReservationEmail(message, config.site);
-      const response = await sendReservationEmail(
+      if (message.kind === "reminder") {
+        const permission = await admin.rpc("authorize_reservation_reminder", {
+          event_id: message.id,
+          lease: message.lease,
+        });
+        if (permission.data !== true) {
+          continue;
+        }
+      }
+      const delivered = await sendReservationEmail(
         config,
         message.id,
         message.email,
         content
       );
-      if (response.ok) {
+      if (delivered) {
         await admin.rpc("finish_reservation_email", {
           event_id: message.id,
           lease: message.lease,

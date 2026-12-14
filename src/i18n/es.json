@@ -222,7 +222,7 @@
     },
     "quantity_reduced": {
       "subject": "Cambió la cantidad deseada en Regalitos",
-      "body": "El creador redujo la cantidad deseada de «{gift}». Tu reserva sigue vigente."
+      "body": "El creador redujo la cantidad deseada de «{gift}». El cambio conservó las reservas existentes."
     },
     "gift_deleted": {
       "subject": "Se eliminó un regalo de una lista de Regalitos",

@@ -133,6 +133,44 @@ as $$
     'gift', candidate.gift, 'token', candidate.token, 'locale', candidate.locale, 'email', candidate.email);
 $$;
 
+-- La decisión de enviar se toma inmediatamente antes de contactar al proveedor.
+-- Los bloqueos coordinan esa decisión con los cambios de la lista y la reserva.
+create function public.authorize_reservation_reminder(event_id uuid, lease uuid)
+returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  target_list uuid;
+begin
+  select l.id into target_list from private.reservation_events as e
+  join private.gift_reservations as r on r.id = e.reservation_id
+  join public.gift_lists as l on l.id = r.list_id
+  where e.id = event_id and e.mail_lease = lease and e.kind = 'reminder'
+    and l.status in ('active', 'closed')
+  for share of l;
+  if target_list is not null then
+    perform 1 from private.reservation_events as e
+    join private.gift_reservations as r on r.id = e.reservation_id
+    where e.id = event_id and e.mail_lease = lease and e.kind = 'reminder'
+      and e.mail_claimed_at > clock_timestamp() - interval '1 minute'
+      and r.status = 'reserved'
+    for share of r, e;
+    if found then
+      return true;
+    end if;
+  end if;
+
+  -- Si el primer reclamo nunca llegó al proveedor, aún no empezó su ventana
+  -- de idempotencia. Los reclamos que ya pudieron enviar conservan su plazo.
+  update private.reservation_events as e
+  set mail_first_attempt_at = case when e.mail_first_attempt_at = e.mail_claimed_at
+        then null else e.mail_first_attempt_at end,
+    mail_lease = null, mail_claimed_at = null
+  where e.id = event_id and e.mail_lease = lease and e.kind = 'reminder';
+  return false;
+end;
+$$;
+
 create function public.finish_reservation_email(event_id uuid, lease uuid)
 returns void
 language sql security definer set search_path = ''
@@ -166,8 +204,10 @@ $$;
 revoke all on function private.queue_reservation_reminders(timestamptz),
   private.run_reservation_mail_job() from public, anon, authenticated;
 revoke all on function public.claim_reservation_email(uuid), public.finish_reservation_email(uuid, uuid),
-  public.recover_reservation_links(uuid, text) from public, anon, authenticated;
-grant execute on function public.claim_reservation_email(uuid), public.finish_reservation_email(uuid, uuid)
+  public.authorize_reservation_reminder(uuid, uuid), public.recover_reservation_links(uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.claim_reservation_email(uuid), public.finish_reservation_email(uuid, uuid),
+  public.authorize_reservation_reminder(uuid, uuid)
   to service_role;
 grant execute on function public.recover_reservation_links(uuid, text) to anon, authenticated;
 

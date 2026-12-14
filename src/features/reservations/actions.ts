@@ -16,6 +16,12 @@ import {
   reservationResult,
 } from "./domain";
 
+function scheduleReservationEmail(eventId?: string | null) {
+  if (eventId) {
+    after(() => deliverReservationEmails(eventId));
+  }
+}
+
 export async function requestReservation(
   token: string,
   gift: string,
@@ -51,10 +57,7 @@ export async function requestReservation(
   if (!data) {
     return "error";
   }
-  const eventId = data.event_id;
-  if (eventId) {
-    after(() => deliverReservationEmails(eventId));
-  }
+  scheduleReservationEmail(data.event_id);
   if (data.status === "pending" || data.status === "unavailable") {
     refresh();
   }
@@ -72,10 +75,7 @@ export async function confirmReservation(code: string): Promise<string> {
     }
   );
   const { data } = reservationResult.safeParse(result?.data);
-  const eventId = data?.event_id;
-  if (eventId) {
-    after(() => deliverReservationEmails(eventId));
-  }
+  scheduleReservationEmail(data?.event_id);
   return data?.status ?? "error";
 }
 
