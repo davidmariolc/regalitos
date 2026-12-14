@@ -1,4 +1,50 @@
 {
+  "Home": {
+    "title": "Regalos que hacen ilusión. Sorpresas que se quedan.",
+    "intro": "Crea tu lista de regalos y compártela. Tus invitados se ponen de acuerdo para que recibas lo que deseas sin adivinar quién eligió qué.",
+    "create": "Crear mi lista",
+    "try": "Probar la demo",
+    "skip": "Saltar al contenido",
+    "demo": "Prueba una lista de regalos",
+    "demoIntro": "Agrega un regalo como creador o reserva una unidad como invitado. Todo ocurre en esta pestaña de ejemplo.",
+    "reserve": "Reservar",
+    "reserveGift": "Reservar: {gift}",
+    "undo": "Deshacer reserva",
+    "undoGift": "Deshacer reserva: {gift}",
+    "reserved": "1 unidad reservada",
+    "confirmed": "Reserva de ejemplo confirmada: {gift}.",
+    "undone": "Reserva de ejemplo deshecha: {gift}.",
+    "steps": "Cómo funciona",
+    "step": {
+      "make": {
+        "title": "Crea tu lista",
+        "description": "Agrega los regalos que te gustaría recibir y personaliza la lista para la ocasión."
+      },
+      "share": {
+        "title": "Comparte el enlace",
+        "description": "Envía el enlace privado a tus invitados. Pueden abrirlo desde su teléfono."
+      },
+      "surprise": {
+        "title": "Deja que te sorprendan",
+        "description": "Cada invitado reserva lo que quiere regalar. Si la lista es para ti, las reservas quedan ocultas en tu vista de creador."
+      }
+    },
+    "faq": "Preguntas frecuentes",
+    "questions": {
+      "account": {
+        "question": "¿Mis invitados necesitan una cuenta?",
+        "answer": "Cualquiera con tu enlace privado puede ver la lista. Para reservar, el invitado indica su nombre y confirma su correo."
+      },
+      "surprise": {
+        "question": "¿Puedo ver quién reservó un regalo?",
+        "answer": "En una lista «Para mí», tu vista de creador conserva la sorpresa. Si organizas una lista «Para otra persona», puedes ver los regalos reservados, las cantidades y los nombres de tus invitados."
+      },
+      "payment": {
+        "question": "¿Dónde se compran los regalos?",
+        "answer": "Cada invitado compra su regalo en la tienda que prefiera y puede registrarlo desde el enlace personal que recibe por correo."
+      }
+    }
+  },
   "Gifts": {
     "example": "Lista de ejemplo",
     "title": "Mi cumpleaños",

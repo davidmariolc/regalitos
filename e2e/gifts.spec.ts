@@ -93,3 +93,80 @@ test("un cambio de idioma durante el guardado conserva el regalo enviado", async
     page.getByRole("heading", { name: "Viaje a Cusco" })
   ).toBeVisible();
 });
+
+test("la portada explica Regalitos y permite practicar una reserva con teclado", async ({
+  page,
+}, testInfo) => {
+  const english = testInfo.project.use.locale === "en-US";
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() !== "GET" ||
+      !request.url().startsWith("http://127.0.0.1:3100/")
+    ) {
+      requests.push(request.url());
+    }
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("link", {
+      name: english ? "Create my list" : "Crear mi lista",
+    })
+  ).toHaveAttribute("href", english ? "/en/lists" : "/es/lists");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", {
+    name: english ? "Skip to content" : "Saltar al contenido",
+  });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+
+  const demo = page.getByRole("link", {
+    name: english ? "Try the demo" : "Probar la demo",
+  });
+  await demo.click();
+  const reserve = page.getByRole("button", {
+    name: english
+      ? "Reserve: Wireless headphones"
+      : "Reservar: Audífonos inalámbricos",
+  });
+  await reserve.focus();
+  await page.keyboard.press("Space");
+  const undo = page.getByRole("button", {
+    name: english
+      ? "Undo reservation: Wireless headphones"
+      : "Deshacer reserva: Audífonos inalámbricos",
+  });
+  await expect(undo).toBeFocused();
+  await expect(page.getByRole("status")).toContainText(
+    english ? "Demo reservation confirmed" : "Reserva de ejemplo confirmada"
+  );
+  await page.keyboard.press("Enter");
+  await expect(reserve).toBeFocused();
+  await expect(page.getByRole("status")).toContainText(
+    english ? "Demo reservation undone" : "Reserva de ejemplo deshecha"
+  );
+
+  await expect(
+    page
+      .getByRole("list", { name: english ? "How it works" : "Cómo funciona" })
+      .getByRole("listitem")
+  ).toHaveCount(3);
+  const faq = page.getByText(
+    english
+      ? "Do guests need an account?"
+      : "¿Mis invitados necesitan una cuenta?",
+    { exact: true }
+  );
+  await faq.focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByText(
+      english
+        ? "Anyone with your private link"
+        : "Cualquiera con tu enlace privado",
+      { exact: false }
+    )
+  ).toBeVisible();
+  expect(requests).toEqual([]);
+});

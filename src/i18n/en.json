@@ -1,4 +1,50 @@
 {
+  "Home": {
+    "title": "Gifts you’ll love. Surprises you’ll keep.",
+    "intro": "Create a gift list and share it. Guests can coordinate so you get what you wished for while who picked each gift stays a surprise.",
+    "create": "Create my list",
+    "try": "Try the demo",
+    "skip": "Skip to content",
+    "demo": "Try a gift list",
+    "demoIntro": "Add a gift as the creator or reserve one as a guest. Everything stays in this demo tab.",
+    "reserve": "Reserve",
+    "reserveGift": "Reserve: {gift}",
+    "undo": "Undo reservation",
+    "undoGift": "Undo reservation: {gift}",
+    "reserved": "1 unit reserved",
+    "confirmed": "Demo reservation confirmed: {gift}.",
+    "undone": "Demo reservation undone: {gift}.",
+    "steps": "How it works",
+    "step": {
+      "make": {
+        "title": "Create your list",
+        "description": "Add the gifts you’d love to receive and make the list your own for the occasion."
+      },
+      "share": {
+        "title": "Share the link",
+        "description": "Send the private link to your guests. They can open it on their phones."
+      },
+      "surprise": {
+        "title": "Enjoy the surprise",
+        "description": "Guests reserve what they want to give. If the list is for you, your creator view keeps reservations hidden."
+      }
+    },
+    "faq": "Frequently asked questions",
+    "questions": {
+      "account": {
+        "question": "Do guests need an account?",
+        "answer": "Anyone with your private link can view the list. To reserve a gift, guests enter their name and confirm their email."
+      },
+      "surprise": {
+        "question": "Can I see who reserved a gift?",
+        "answer": "With a list for yourself, your creator view keeps the surprise. If you organize a list for someone else, you can see reserved gifts, quantities, and guest names."
+      },
+      "payment": {
+        "question": "Where do guests buy the gifts?",
+        "answer": "Guests can shop wherever they like and mark a gift as purchased using the personal link they receive by email."
+      }
+    }
+  },
   "Gifts": {
     "example": "Sample list",
     "title": "My birthday",

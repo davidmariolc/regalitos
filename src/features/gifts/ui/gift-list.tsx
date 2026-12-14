@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, Info, Plus, Sparkles, X } from "lucide-react";
+import { Check, Heart, Plus, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -21,12 +21,29 @@ const backgrounds = {
 type GiftCardProps = Gift & {
   illustration: keyof typeof backgrounds;
   priority?: GiftPriority;
+  onReservationChange: (message: string) => void;
 };
 
-function GiftCard({ name, quantity, illustration, priority }: GiftCardProps) {
+function GiftCard({
+  name,
+  quantity,
+  illustration,
+  priority,
+  onReservationChange,
+}: GiftCardProps) {
   const t = useTranslations("Gifts");
+  const home = useTranslations("Home");
+  const [reserved, setReserved] = useState(false);
+  const prefersReducedMotion = useReducedMotion();
+
+  const toggleReservation = useCallback(() => {
+    setReserved(!reserved);
+    onReservationChange(
+      home(reserved ? "undone" : "confirmed", { gift: name })
+    );
+  }, [home, name, onReservationChange, reserved]);
   return (
-    <article className="border-border h-full overflow-hidden rounded-3xl border bg-white shadow-[0_4px_12px_#39224606]">
+    <article className="border-border flex h-full flex-col overflow-hidden rounded-3xl border bg-white shadow-[0_4px_12px_#39224606]">
       <div className={backgrounds[illustration]}>
         <Image
           alt=""
@@ -36,8 +53,8 @@ function GiftCard({ name, quantity, illustration, priority }: GiftCardProps) {
           width={320}
         />
       </div>
-      <div className="p-5">
-        <h3 className="text-xl font-extrabold wrap-anywhere">{name}</h3>
+      <div className="flex flex-1 flex-col p-5">
+        <h4 className="text-xl font-extrabold wrap-anywhere">{name}</h4>
         <div className="text-muted-foreground mt-3 flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
           {priority ? (
             <span className="flex items-center gap-1.5">
@@ -50,6 +67,38 @@ function GiftCard({ name, quantity, illustration, priority }: GiftCardProps) {
           ) : null}
           <span>{t("units", { count: quantity })}</span>
         </div>
+        <div className="mt-auto pt-4">
+          <Button
+            aria-label={home(reserved ? "undoGift" : "reserveGift", {
+              gift: name,
+            })}
+            className={
+              reserved
+                ? "bg-[#e1f4eb] text-[#21523f]"
+                : "bg-accent text-primary-hover"
+            }
+            onClick={toggleReservation}
+            variant="ghost"
+          >
+            <motion.span
+              animate={{ scale: 1 }}
+              className="inline-flex items-center gap-2"
+              initial={
+                reserved && !prefersReducedMotion ? { scale: 0.92 } : false
+              }
+              key={String(reserved)}
+              transition={{ duration: 0.2 }}
+            >
+              {reserved ? <Check aria-hidden className="size-5" /> : null}
+              {home(reserved ? "undo" : "reserve")}
+            </motion.span>
+          </Button>
+          {reserved ? (
+            <span className="mt-2 block text-sm font-bold text-[#21523f]">
+              {home("reserved")}
+            </span>
+          ) : null}
+        </div>
       </div>
     </article>
   );
@@ -57,6 +106,8 @@ function GiftCard({ name, quantity, illustration, priority }: GiftCardProps) {
 
 export function GiftList() {
   const t = useTranslations("Gifts");
+  const home = useTranslations("Home");
+  const [announcement, setAnnouncement] = useState("");
   const nextId = useRef(0);
   const [dialogId, setDialogId] = useState<number | null>(null);
   const [added, setAdded] = useState<DemoGift[]>([]);
@@ -90,43 +141,27 @@ export function GiftList() {
   );
 
   return (
-    <>
-      <div className="bg-accent flex flex-col items-center justify-between overflow-hidden rounded-[2rem] px-6 pt-7 text-center sm:flex-row sm:pt-0 sm:pr-2 sm:pl-10 sm:text-left lg:pl-14">
-        <div className="sm:py-9">
-          <p className="text-primary-hover inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-sm font-extrabold">
-            <Sparkles aria-hidden="true" className="size-4" />
-            {t("example")}
-          </p>
-          <h1 className="mt-4 text-4xl font-black tracking-tight lg:text-6xl">
-            {t("title")}
-          </h1>
-          <p className="mt-3 text-base font-semibold md:text-lg">
-            {t("intro")}
-          </p>
-        </div>
-        <Image
-          alt=""
-          className="h-36 w-full object-contain sm:h-auto sm:w-[43%]"
-          height={264}
-          loading="eager"
-          src="/birthday.svg"
-          width={440}
-        />
-      </div>
-      <section aria-labelledby="gifts" className="mt-8 sm:mt-10">
+    <section aria-labelledby="demo" className="mt-14 sm:mt-20">
+      <h2
+        className="text-3xl font-black tracking-tight sm:text-4xl"
+        id="demo"
+        tabIndex={-1}
+      >
+        {home("demo")}
+      </h2>
+      <p className="text-muted-foreground mt-2 max-w-2xl font-semibold">
+        {home("demoIntro")}
+      </p>
+      <div className="border-border mt-5 rounded-[2rem] border bg-[#fff8f2] p-4 sm:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2
-            className="flex items-center gap-2 text-2xl font-black tracking-tight sm:text-3xl"
-            id="gifts"
-          >
-            {t("heading")}
-            <span
-              aria-live="polite"
-              className="bg-accent text-primary-hover min-w-8 rounded-full px-2 text-center text-base leading-8"
-            >
-              {samples.length + added.length}
-            </span>
-          </h2>
+          <div>
+            <p className="text-primary-hover text-sm font-extrabold">
+              {t("example")}
+            </p>
+            <h3 className="text-2xl font-black tracking-tight sm:text-3xl">
+              {t("title")}
+            </h3>
+          </div>
           <Dialog.Root onOpenChange={changeDialog} open={dialogId !== null}>
             <Dialog.Trigger asChild>
               <Button className="px-3 text-sm sm:px-5 sm:text-base">
@@ -166,7 +201,11 @@ export function GiftList() {
               key={gift.id}
               transition={{ duration: 0.22 }}
             >
-              <GiftCard {...gift} illustration="present" />
+              <GiftCard
+                {...gift}
+                illustration="present"
+                onReservationChange={setAnnouncement}
+              />
             </motion.li>
           ))}
           {samples.map((sample) => (
@@ -175,15 +214,15 @@ export function GiftList() {
                 {...sample}
                 illustration={sample.name}
                 name={t(sample.name)}
+                onReservationChange={setAnnouncement}
               />
             </li>
           ))}
         </ul>
-        <p className="text-muted-foreground mt-7 flex items-center justify-center gap-2 text-sm font-semibold">
-          <Info aria-hidden="true" className="size-4 shrink-0" />
-          {t("notice")}
+        <p className="sr-only" role="status">
+          {announcement}
         </p>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }

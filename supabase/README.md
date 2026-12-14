@@ -131,3 +131,46 @@ intento, dentro de la garantía de idempotencia de Resend. Los códigos de
 los correos nuevos viajan en el fragmento del enlace y se envían al servidor
 en el cuerpo de una solicitud. Si se habilita telemetría, excluye los
 fragmentos, los cuerpos de estas solicitudes y el contenido del correo.
+
+## Telemetría
+
+Configura `POSTHOG_PROJECT_TOKEN` con el token de proyecto y `POSTHOG_HOST`
+con su región de ingesta. Genera un secreto aleatorio para
+`ANALYTICS_CRON_SECRET` en Next.js. En Supabase Vault guarda el mismo valor
+como `analytics_cron_secret` y el destino completo de `/api/analytics` como
+`analytics_url`. Aplica las migraciones. El trabajo `regalitos-analytics`
+procesa los eventos pendientes cada minuto y conserva sus identificadores
+cuando necesita reintentar. Configura `SENTRY_DSN` para recibir excepciones
+del servidor agrupadas por área y tipo.
+
+PostHog recibe eventos de registro, creación de listas, alta de regalos,
+primera visita, primera confirmación por lista, confirmaciones y compras.
+Los eventos de lista incluyen una clave opaca para relacionar sus hitos.
+La migración incorpora las primeras visitas y confirmaciones ya registradas.
+Sentry recibe campos fijos. Las dos integraciones se ejecutan en el servidor
+con captura automática, perfiles de visitantes y trazas desactivados.
+
+En PostHog, crea un insight de SQL con esta consulta. Cada lista visitada
+cuenta una vez, incluso si se sustituye su enlace o recibe varias reservas.
+Un porcentaje vacío indica que aún no hay listas compartidas.
+
+```sql
+SELECT
+  countIf(shared) AS shared_lists,
+  countIf(shared AND confirmed) AS converted_lists,
+  100.0 * countIf(shared AND confirmed) / nullIf(countIf(shared), 0) AS percentage
+FROM (
+  SELECT
+    properties.list_key AS list_key,
+    countIf(event = 'list_shared') > 0 AS shared,
+    countIf(event = 'list_first_reservation_confirmed') > 0 AS confirmed
+  FROM events
+  WHERE event IN ('list_shared', 'list_first_reservation_confirmed')
+    AND properties.list_key IS NOT NULL
+  GROUP BY list_key
+)
+```
+
+La vista privada `private.shared_list_conversion` comprueba el mismo cálculo
+en PostgreSQL para las listas que siguen en la base, independientemente de
+la entrega de eventos a PostHog.

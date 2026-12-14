@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { getLocale } from "next-intl/server";
 import { accountClient } from "@/features/account/data/supabase";
 import { creatorClient } from "./data/lists";
+import { isPreviewAgent } from "./domain/preview-agent";
 import { shareDetails, shareOperation, shareToken } from "./domain/share";
 
 export async function updateListShare(
@@ -33,7 +35,9 @@ export async function updateListShare(
 }
 
 export async function recordGuestVisit(token: string) {
-  if (shareToken.safeParse(token).success) {
-    await (await accountClient())?.rpc("record_shared_list_visit", { token });
+  const agent = (await headers()).get("user-agent") ?? "";
+  if (isPreviewAgent(agent) || !shareToken.safeParse(token).success) {
+    return;
   }
+  await (await accountClient())?.rpc("record_shared_list_visit", { token });
 }

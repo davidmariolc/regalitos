@@ -92,7 +92,7 @@ test("el enlace y el QR permiten consultar sin sesión hasta que el creador revo
   });
   try {
     const social = await guest.request.get(url, {
-      headers: { "User-Agent": "WhatsApp/2.26" },
+      headers: { "User-Agent": "WhatsApp/2.26", "Sec-Fetch-Mode": "navigate" },
     });
     const preview = await social.text();
     expect(preview).toContain(
@@ -150,7 +150,10 @@ test("el enlace y el QR permiten consultar sin sesión hasta que el creador revo
     expect(
       (
         await guest.request.get(replacement, {
-          headers: { "User-Agent": "WhatsApp/2.26" },
+          headers: {
+            "User-Agent": "WhatsApp/2.26",
+            "Sec-Fetch-Mode": "navigate",
+          },
         })
       ).status()
     ).toBe(404);
@@ -400,7 +403,7 @@ test("personaliza la portada y el tema y los conserva en un borrador independien
     const coverUrl = new URL(String(await sharedCover.getAttribute("src")), url)
       .href;
     const metadata = await guest.request.get(url, {
-      headers: { "User-Agent": "WhatsApp/2.26" },
+      headers: { "User-Agent": "WhatsApp/2.26", "Sec-Fetch-Mode": "navigate" },
     });
     expect(await metadata.text()).toContain(
       `property="og:image" content="${coverUrl}"`

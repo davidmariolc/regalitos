@@ -7,6 +7,7 @@ import { cache } from "react";
 import type { z } from "zod";
 import { sharedGallery, sharedMetadata } from "@/features/lists/data/share";
 import type { ListDetails } from "@/features/lists/domain/list";
+import { isPreviewAgent } from "@/features/lists/domain/preview-agent";
 import type { previewMetadata } from "@/features/lists/domain/share";
 import { sharedPath } from "@/features/lists/domain/share";
 import { ListPreview } from "@/features/lists/ui/list-preview";
@@ -21,9 +22,6 @@ interface Props {
 }
 
 const readMetadata = cache(sharedMetadata);
-const previewAgents =
-  /WhatsApp|facebookexternalhit|facebookcatalog|Facebot|meta-external|bot\b|crawler|spider|SkypeUriPreview|vkShare|quora link preview|tumblr|Pinterest|Google-InspectionTool/iu;
-
 const browserAgent = /^Mozilla\/5\.0 \(/u;
 
 function previewCover(cover: ListDetails["cover"]) {
@@ -77,9 +75,7 @@ export default async function SharedGiftList({ params }: Props) {
   const agent = request.get("user-agent") ?? "";
   const navigation =
     request.get("sec-fetch-mode") === "navigate" || request.has("rsc");
-  if (
-    !(navigation || (browserAgent.test(agent) && !previewAgents.test(agent)))
-  ) {
+  if (isPreviewAgent(agent) || !(navigation || browserAgent.test(agent))) {
     const preview = await readMetadata(token);
     if (!preview) {
       notFound();
