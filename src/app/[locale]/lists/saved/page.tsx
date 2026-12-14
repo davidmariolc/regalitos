@@ -4,7 +4,7 @@ import { savedLists } from "@/features/lists/data/lists";
 import { sharedPath } from "@/features/lists/domain/share";
 import { PrivateListContent } from "@/features/lists/ui/private-list-content";
 import { SaveListButton } from "@/features/lists/ui/save-list-button";
-import { getPathname, Link } from "@/i18n/navigation";
+import { getPathname } from "@/i18n/navigation";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -20,14 +20,13 @@ export default async function SavedLists({
   ]);
   return (
     <PrivateListContent className="mx-auto max-w-3xl">
-      <Link
+      <a
         className="inline-flex min-h-11 items-center gap-2 font-extrabold hover:underline"
-        href="/lists"
-        prefetch={false}
+        href={getPathname({ href: "/lists", locale })}
       >
         <ArrowLeft aria-hidden className="size-4" />
         {t("back")}
-      </Link>
+      </a>
       <div className="bg-accent mt-3 rounded-[2rem] p-6 sm:p-9">
         <h1 className="text-4xl font-black tracking-tight">{t("title")}</h1>
       </div>

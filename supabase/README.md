@@ -29,8 +29,8 @@ Si ya tienes la base local, aplica primero las migraciones pendientes con
 4. Pon las cuatro variables de Next.js del ejemplo en `.env.local` o en el
    entorno del servidor. Usa el mismo origen en `SITE_URL` y en el navegador,
    con HTTPS en producción. La clave secreta de Supabase se usa solo en el
-   servidor para eliminar cuentas verificadas, gestionar archivos de regalos
-   y procesar el buzón de salida de reservas. Mantén los secretos sin el prefijo
+   servidor para eliminar cuentas verificadas, duplicar listas, gestionar
+   archivos de regalos y portadas y procesar el buzón de salida de reservas. Mantén los secretos sin el prefijo
    `NEXT_PUBLIC_`.
 5. Abre «Mi cuenta», cancela el consentimiento y vuelve a entrar con Google.
    Comprueba el correo, cambia de idioma y cierra la sesión. Con una cuenta
@@ -52,8 +52,8 @@ activa se vuelve a comprobar el límite de 20 por creador.
 
 Generar el enlace privado fija `mode_locked` de forma irreversible. Las consultas
 de invitados validan el token vigente y el estado activo o cerrado antes de
-devolver la galería, los metadatos o las imágenes. Una referencia a una lista
-guardada puede conservar ese mismo token y consultar `shared_list_gallery`.
+devolver la galería, los metadatos o las imágenes. «Listas guardadas» conserva
+el token con el que cada invitado guardó la lista y consulta su vigencia al cargar.
 Los permisos de las reservas y los enlaces personales se gestionan de forma
 independiente. La primera visita registrada desde la galería se guarda por lista
 en `private.gift_list_first_visits` y se conserva al sustituir el token.
@@ -65,7 +65,10 @@ bucket privado `gift-images` almacena archivos WebP bajo la ruta
 `<lista>/<imagen>.webp`. El servidor decodifica JPEG, PNG y WebP de hasta
 5 MB y 40 megapíxeles y reduce el lado mayor a 1200 píxeles. El creador
 obtiene enlaces firmados durante una hora con su propia sesión. Las
-políticas de acceso consultan la lista y el regalo correspondientes.
+políticas de acceso consultan la lista y el regalo correspondientes. Las
+portadas tienen el mismo límite y se almacenan como
+`<lista>/cover/<imagen>.webp`. El servidor verifica el acceso a la lista
+y la portada vigente en cada solicitud.
 
 Para probar la subida en local, usa `npx --yes supabase@3.6.0 start` con
 `storage-api` incluido. Si la instancia ya está en marcha sin Storage,

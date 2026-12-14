@@ -8,22 +8,22 @@ export function Header() {
   const path = usePathname();
   const locale = useLocale();
   const targetLocale = locale === "en" ? "es" : "en";
-  const sharedList = path.startsWith("/share/");
+  const privateList = path.startsWith("/share/") || path === "/lists/saved";
   const reservationLink =
     path === "/reservation/confirm" || path === "/reservation/manage";
   const t = useTranslations("Account");
-  const leaveShare = useCallback(
+  const leavePrivateList = useCallback(
     (event: { preventDefault: () => void }) => {
-      if (sharedList) {
+      if (privateList) {
         event.preventDefault();
         window.location.assign(getPathname({ href: "/", locale }));
       }
     },
-    [locale, sharedList]
+    [locale, privateList]
   );
   const switchPrivateLanguage = useCallback(
     (event: { preventDefault: () => void }) => {
-      if (sharedList || reservationLink) {
+      if (privateList || reservationLink) {
         event.preventDefault();
         const localizedPath = getPathname({
           href: path,
@@ -34,15 +34,15 @@ export function Header() {
         window.location.assign(`${localizedPath}${fragment}`);
       }
     },
-    [path, reservationLink, sharedList, targetLocale]
+    [path, reservationLink, privateList, targetLocale]
   );
   return (
     <header className="flex flex-wrap items-center justify-between gap-1 py-5 md:py-7">
       <Link
         className="flex items-center gap-1.5 text-xl font-black tracking-tight sm:text-3xl"
         href="/"
-        onNavigate={leaveShare}
-        prefetch={sharedList ? false : undefined}
+        onNavigate={leavePrivateList}
+        prefetch={privateList ? false : undefined}
       >
         <Gift
           aria-hidden="true"

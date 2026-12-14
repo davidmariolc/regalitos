@@ -2,7 +2,7 @@ import { Bookmark, Plus, Settings } from "lucide-react";
 import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { createList } from "@/features/lists/actions";
-import { statuses } from "@/features/lists/domain/list";
+import { listCoverPath, statuses } from "@/features/lists/domain/list";
 import { ListPreview } from "@/features/lists/ui/list-preview";
 import { getPathname, Link } from "@/i18n/navigation";
 import { Button } from "@/shared/ui/button";
@@ -25,14 +25,13 @@ export async function MyLists({
         <div>
           <h1 className="text-4xl font-black tracking-tight">{t("title")}</h1>
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-            <Link
+            <a
               className="inline-flex items-center gap-2 font-bold hover:underline"
-              href="/lists/saved"
-              prefetch={false}
+              href={getPathname({ href: "/lists/saved", locale })}
             >
               <Bookmark aria-hidden className="size-4" />
               {t("savedLists")}
-            </Link>
+            </a>
             <Link
               className="inline-flex items-center gap-2 font-bold hover:underline"
               href="/account"
@@ -87,7 +86,7 @@ export async function MyLists({
                       cover={
                         list.cover_image_id
                           ? getPathname({
-                              href: `/lists/${list.id}/cover/${list.cover_image_id}`,
+                              href: listCoverPath(list.id, list.cover_image_id),
                               locale,
                             })
                           : undefined

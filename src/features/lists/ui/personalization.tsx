@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import type { ChangeEvent } from "react";
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 import { Input } from "@/shared/ui/input";
 import type { ListDetails } from "../domain/list";
 import { covers } from "../domain/list";
@@ -11,15 +11,26 @@ const control =
   "min-h-12 w-full rounded-xl border border-input bg-white px-3 py-2 font-normal";
 interface Props {
   cover?: string;
+  coverPending: boolean;
   details: ListDetails;
   id: string;
   locked: boolean;
+  onCoverPending: (pending: boolean) => void;
   onEdit: (change: Partial<ListDetails>) => void;
 }
 
-export function Personalization({ cover, details, id, locked, onEdit }: Props) {
+export function Personalization({
+  cover,
+  coverPending,
+  details,
+  id,
+  locked,
+  onCoverPending,
+  onEdit,
+}: Props) {
   const t = useTranslations("Lists");
   const palette = listPalette(details);
+  const presetId = useId();
   const change = useCallback(
     (
       event: ChangeEvent<
@@ -102,10 +113,11 @@ export function Personalization({ cover, details, id, locked, onEdit }: Props) {
       </label>
       <fieldset className="border-border grid min-w-0 gap-3 rounded-2xl border p-4">
         <legend className="px-2">{t("theme")}</legend>
-        <label className="grid gap-2">
-          {t("preset")}
+        <div className="grid gap-2">
+          <label htmlFor={presetId}>{t("preset")}</label>
           <select
             className={control}
+            id={presetId}
             name="theme"
             onChange={change}
             value={details.theme}
@@ -117,7 +129,7 @@ export function Personalization({ cover, details, id, locked, onEdit }: Props) {
               </option>
             ))}
           </select>
-        </label>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           {(["accent", "background"] as const).map((color) => (
             <label className="grid gap-2" key={color}>
@@ -151,7 +163,12 @@ export function Personalization({ cover, details, id, locked, onEdit }: Props) {
             ))}
           </select>
         </label>
-        <ListCoverEditor cover={cover} id={id} />
+        <ListCoverEditor
+          cover={cover}
+          id={id}
+          onPendingChange={onCoverPending}
+          pending={coverPending}
+        />
       </fieldset>
       {(["description", "welcome"] as const).map((field) => (
         <label className="grid gap-2" key={field}>

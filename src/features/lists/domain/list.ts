@@ -25,6 +25,9 @@ export const detailsSchema = themeDetails.extend({
 export const changesSchema = detailsSchema.partial();
 export const listId = z.uuid();
 
+export const listCoverPath = (list: string, image: string) =>
+  `/lists/${list}/cover/${image}`;
+
 export const listSchema = detailsSchema.extend({
   id: listId,
   creator_id: z.uuid(),

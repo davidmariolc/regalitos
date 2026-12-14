@@ -25,15 +25,28 @@ export async function saveListCover(id: string, form: FormData) {
   const image = upload?.id ?? null;
   const previous = list.cover_image_id;
   const update = lists.update({ cover_image_id: image }).eq("id", id);
-  const { data } = await (previous
+  const { data, error } = await (previous
     ? update.eq("cover_image_id", previous)
     : update.is("cover_image_id", null)
   )
     .select("id")
     .maybeSingle();
   if (!data) {
-    await removeImage(id, image, "cover");
-    return "imageUploadFailed";
+    // Una respuesta perdida puede ocultar una escritura confirmada.
+    const written = error
+      ? await client
+          .from("gift_lists")
+          .select("cover_image_id")
+          .eq("id", id)
+          .maybeSingle()
+      : null;
+    if (written?.error) {
+      return "imageUploadFailed";
+    }
+    if (written?.data?.cover_image_id !== image) {
+      await removeImage(id, image, "cover");
+      return "imageUploadFailed";
+    }
   }
 
   await removeImage(id, previous, "cover");

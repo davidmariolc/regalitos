@@ -9,10 +9,19 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { saveListCover } from "../cover-actions";
 
-export function ListCoverEditor({ id, cover }: { id: string; cover?: string }) {
+export function ListCoverEditor({
+  id,
+  cover,
+  pending,
+  onPendingChange,
+}: {
+  id: string;
+  cover?: string;
+  pending: boolean;
+  onPendingChange: (pending: boolean) => void;
+}) {
   const t = useTranslations("Lists");
   const gifts = useTranslations("Gifts");
-  const [pending, setPending] = useState(false);
   const [error, setError] = useState<"badImage" | "imageUploadFailed" | null>(
     null
   );
@@ -23,7 +32,8 @@ export function ListCoverEditor({ id, cover }: { id: string; cover?: string }) {
       const form = event.currentTarget;
       const { submitter } = event.nativeEvent as SubmitEvent;
       const values = new FormData(form, submitter);
-      setPending(true);
+      onPendingChange(true);
+      setError(null);
       const file = values.get("cover");
       if (values.has("remove")) {
         values.delete("cover");
@@ -34,7 +44,7 @@ export function ListCoverEditor({ id, cover }: { id: string; cover?: string }) {
             : null;
         if (!prepared?.size) {
           setError("badImage");
-          setPending(false);
+          onPendingChange(false);
           return;
         }
         values.set("cover", prepared);
@@ -43,12 +53,12 @@ export function ListCoverEditor({ id, cover }: { id: string; cover?: string }) {
         () => "imageUploadFailed" as const
       );
       setError(result);
-      setPending(false);
+      onPendingChange(false);
       if (!result) {
         form.reset();
       }
     },
-    [id]
+    [id, onPendingChange]
   );
 
   return (

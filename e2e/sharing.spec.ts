@@ -347,7 +347,24 @@ test("personaliza la portada y el tema y los conserva en un borrador independien
     mimeType: "image/png",
     buffer: photo,
   });
+  await page.evaluate(() => {
+    const decode = window.createImageBitmap.bind(window);
+    window.createImageBitmap = async (input: ImageBitmapSource) => {
+      await new Promise<void>((resume) => {
+        document.addEventListener("resume-cover-decode", () => resume(), {
+          once: true,
+        });
+      });
+      window.createImageBitmap = decode;
+      return decode(input);
+    };
+  });
   await upload.click();
+  await expect(button("Duplicar lista")).toBeDisabled();
+  await expect(button("Vista previa")).toBeDisabled();
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("resume-cover-decode"))
+  );
   await expect(button("Quitar portada personalizada")).toBeVisible();
 
   await button("Regalos").click();
@@ -478,16 +495,25 @@ test("guardar y quitar una lista usa el enlace vigente de la cuenta invitada", a
     await expect(
       guest.getByRole("button", { name: "Quitar de listas guardadas" })
     ).toBeVisible();
-    await page.getByRole("button", { name: "Sustituir enlace" }).click();
-    await expect(
-      page.getByLabel("Enlace privado", { exact: true })
-    ).not.toHaveValue(original);
     await guest
       .getByRole("link", { name: "Listas guardadas", exact: true })
       .click();
     await expect(
+      guest.getByRole("link", { name: "Graduación de Luz", exact: true })
+    ).toBeVisible();
+    await guest.getByRole("link", { name: "Mis listas", exact: true }).click();
+    await expect(
+      guest.getByRole("heading", { name: "Mis listas", exact: true })
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Sustituir enlace" }).click();
+    await expect(
+      page.getByLabel("Enlace privado", { exact: true })
+    ).not.toHaveValue(original);
+    await guest.goBack();
+    await expect(
       guest.getByText("Todavía no tienes listas guardadas.")
     ).toBeVisible();
+    await expect(guest.getByText("Graduación de Luz")).toHaveCount(0);
     expect((await guest.goto(original))?.status()).toBe(404);
   } finally {
     await guest.close();

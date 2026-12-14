@@ -58,21 +58,21 @@ select is(public.duplicate_gift_list(
   'e8000000-0000-4000-8000-000000000007', null, '{}'::uuid[]), false, 'Otra cuenta no puede duplicar la lista');
 select is(public.duplicate_gift_list(
   'e8000000-0000-4000-8000-000000000003', 'e8000000-0000-4000-8000-000000000001',
-  'e8000000-0000-4000-8000-000000000007', null, '{}'::uuid[]), true, 'El creador obtiene una copia');
+  'e8000000-0000-4000-8000-000000000007', null, '{}'::uuid[]), true, 'El creador obtiene una lista duplicada');
 reset role;
 select results_eq(
   $$select name, status, event_date, share_token, mode_locked, theme, theme_accent, theme_background, cover
     from public.gift_lists where id = 'e8000000-0000-4000-8000-000000000007'$$,
   $$values ('Boda de Ana'::text, 'draft'::text, null::date, null::uuid, false, 'christmas'::text,
-    '#112233'::text, '#aabbcc'::text, 'books'::text)$$, 'La copia conserva su tema y su portada y empieza como borrador sin fecha ni enlace');
+    '#112233'::text, '#aabbcc'::text, 'books'::text)$$, 'La lista duplicada conserva su tema y su portada y empieza como borrador sin fecha ni enlace');
 select results_eq(
   $$select name, quantity from public.gifts where list_id = 'e8000000-0000-4000-8000-000000000007' order by name$$,
-  $$values ('Flores'::text, 1), ('Libro'::text, 3)$$, 'La copia conserva los regalos con su cantidad deseada');
+  $$values ('Flores'::text, 1), ('Libro'::text, 3)$$, 'La lista duplicada conserva los regalos con su cantidad deseada');
 select is_empty(
   $$select id from private.gift_reservations where list_id = 'e8000000-0000-4000-8000-000000000007'$$,
   'Las reservas, compras y enlaces personales siguen vinculados a la original');
 update public.gifts set name = 'Otro libro' where list_id = 'e8000000-0000-4000-8000-000000000007' and name = 'Libro';
-select is((select name from public.gifts where id = 'e8000000-0000-4000-8000-000000000005'), 'Libro', 'La edición de la copia no modifica el regalo original');
+select is((select name from public.gifts where id = 'e8000000-0000-4000-8000-000000000005'), 'Libro', 'La edición de la lista duplicada no modifica el regalo original');
 select is(public.personal_gift_reservation(current_setting('test.personal')::uuid) ->> 'status',
   'purchased', 'El enlace personal original conserva la compra');
 

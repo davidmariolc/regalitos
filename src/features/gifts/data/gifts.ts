@@ -43,8 +43,8 @@ export async function imageCleanup(
   list?: string
 ) {
   const [gifts, covers] = await Promise.all([
-    listImagePaths(client, "gifts", "image_id", list),
-    listImagePaths(client, "gift_lists", "cover_image_id", list),
+    listImagePaths(client, "gift", list),
+    listImagePaths(client, "cover", list),
   ]);
   if (!(gifts && covers)) {
     return null;
@@ -59,39 +59,46 @@ export async function imageCleanup(
   };
 }
 
+const imageSources = {
+  gift: { table: "gifts", listColumn: "list_id", imageColumn: "image_id" },
+  cover: {
+    table: "gift_lists",
+    listColumn: "id",
+    imageColumn: "cover_image_id",
+  },
+} as const;
+
 async function listImagePaths(
   client: Awaited<ReturnType<typeof creatorClient>>,
-  table: "gifts" | "gift_lists",
-  column: "image_id" | "cover_image_id",
+  kind: keyof typeof imageSources,
   list?: string
 ) {
+  const { table, listColumn, imageColumn } = imageSources[kind];
   const paths: string[] = [];
-  const listColumn = table === "gifts" ? "list_id" : "id";
   const size = 500;
   for (let offset = 0; ; offset += size) {
     const query = client
       .from(table)
-      .select(`${listColumn},${column}`)
-      .not(column, "is", null)
+      .select(`${listColumn},${imageColumn}`)
+      .not(imageColumn, "is", null)
       .order("id")
       .range(offset, offset + size - 1);
     if (list) {
       query.eq(listColumn, list);
     }
     // biome-ignore lint/performance/noAwaitInLoops: La página anterior determina si quedan más archivos.
-    const { data } = await query;
+    const { data } = await query.overrideTypes<
+      Record<string, string | null>[],
+      { merge: false }
+    >();
     if (!data) {
       return null;
     }
-    for (const row of data as unknown as Record<string, string>[]) {
-      if (row[column]) {
-        paths.push(
-          imagePath(
-            row[listColumn],
-            row[column],
-            table === "gifts" ? "gift" : "cover"
-          )
-        );
+    for (const row of data) {
+      const image = row[imageColumn];
+      const listId = row[listColumn];
+      if (image && listId) {
+        paths.push(imagePath(listId, image, kind));
       }
     }
     if (data.length < size) {

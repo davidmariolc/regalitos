@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { listGifts } from "@/features/gifts/data/gifts";
 import { getList } from "@/features/lists/data/lists";
+import { listCoverPath } from "@/features/lists/domain/list";
 import { ListEditor } from "@/features/lists/ui/list-editor";
 import {
   getCreatorReservations,
@@ -31,7 +32,7 @@ export default async function EditList({
       cover={
         list.cover_image_id
           ? getPathname({
-              href: `/lists/${id}/cover/${list.cover_image_id}`,
+              href: listCoverPath(id, list.cover_image_id),
               locale,
             })
           : undefined

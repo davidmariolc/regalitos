@@ -32,19 +32,24 @@ export function ListEditor({
   const { details, edit, state } = useAutosave(list);
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
+  const [coverPending, setCoverPending] = useState(false);
   useEffect(() => {
-    if (leaving && state === "saved") {
+    if (leaving && state === "saved" && !coverPending) {
       router.push("/lists");
     }
-  }, [leaving, state, router]);
+  }, [leaving, state, router, coverPending]);
   const back = useCallback(
     (event: { preventDefault: () => void }) => {
+      if (coverPending) {
+        event.preventDefault();
+        return;
+      }
       if (state === "saving") {
         event.preventDefault();
         setLeaving(true);
       }
     },
-    [state]
+    [state, coverPending]
   );
   const retry = useCallback(() => {
     edit({});
@@ -62,6 +67,7 @@ export function ListEditor({
     <div className="mx-auto max-w-3xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
+          aria-disabled={coverPending}
           className="inline-flex min-h-11 items-center gap-2 font-extrabold hover:underline"
           href="/lists"
           onNavigate={back}
@@ -95,6 +101,7 @@ export function ListEditor({
             <button
               aria-current={details.step === step ? "step" : undefined}
               className="hover:bg-accent aria-current:bg-accent aria-current:text-primary-hover min-h-12 cursor-pointer rounded-xl px-1 text-sm font-extrabold sm:text-base"
+              disabled={coverPending}
               key={step}
               onClick={selectStep}
               type="button"
@@ -108,9 +115,11 @@ export function ListEditor({
         {details.step === "customize" && (
           <Personalization
             cover={cover}
+            coverPending={coverPending}
             details={details}
             id={list.id}
             locked={list.mode_locked}
+            onCoverPending={setCoverPending}
             onEdit={edit}
           />
         )}
@@ -138,7 +147,7 @@ export function ListEditor({
         {children}
         <ListActions
           details={details}
-          hasUnsavedChanges={state !== "saved"}
+          hasUnsavedChanges={state !== "saved" || coverPending}
           list={list}
         />
       </div>
