@@ -26,10 +26,12 @@ export function GiftEditor({
   gift,
   list,
   close,
+  onAdded,
 }: {
   gift?: SavedGift;
   list: string;
   close: () => void;
+  onAdded: () => void;
 }) {
   const t = useTranslations("Gifts");
   const { register, setValue, getValues } = useForm({
@@ -115,10 +117,13 @@ export function GiftEditor({
       if (error) {
         setNotice(error);
       } else {
+        if (!gift) {
+          onAdded();
+        }
         close();
       }
     },
-    [list, gift, photo, close]
+    [list, gift, photo, close, onAdded]
   );
   return (
     <form onSubmit={submit}>

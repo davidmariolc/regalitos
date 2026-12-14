@@ -135,9 +135,10 @@ export function GiftList() {
       }
       const saved = await addDemoGift(gift, dialogId);
       setAdded((previous) => [saved, ...previous]);
+      setAnnouncement(home("added", { gift: saved.name }));
       setDialogId((current) => (current === dialogId ? null : current));
     },
-    [dialogId]
+    [dialogId, home]
   );
 
   return (

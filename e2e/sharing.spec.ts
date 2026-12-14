@@ -120,6 +120,15 @@ test("el enlace y el QR permiten consultar sin sesión hasta que el creador revo
       ).headers()["content-type"]
     ).toBe("image/png");
 
+    const inAppBrowser = await guest.request.get(url, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36 [Pinterest/Android]",
+        "Sec-Fetch-Mode": "navigate",
+      },
+    });
+    expect(await inAppBrowser.text()).toContain("Un saludo secreto");
+
     const response = await guest.goto(String(decoded?.data));
     expect(response?.status()).toBe(200);
     expect(await response?.headerValue("x-robots-tag")).toBe(

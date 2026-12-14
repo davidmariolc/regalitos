@@ -1,6 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { serviceClient } from "@/features/account/data/supabase";
-import { sendAnalytics } from "@/features/telemetry/posthog";
+import { deliverAnalytics } from "@/features/telemetry/delivery";
 import { reportError } from "@/features/telemetry/sentry";
 
 export async function POST(request: Request) {
@@ -16,26 +15,8 @@ export async function POST(request: Request) {
   ) {
     return new Response(null, { status: 401 });
   }
-  const client = serviceClient();
-  if (!client) {
-    return new Response(null, { status: 503 });
-  }
-
   try {
-    const lease = crypto.randomUUID();
-    const { data, error } = await client.rpc("claim_analytics_events", {
-      lease,
-    });
-    if (error) {
-      throw error;
-    }
-    if (data.length > 0) {
-      await sendAnalytics(data);
-      const completion = await client.rpc("finish_analytics_events", { lease });
-      if (completion.error) {
-        throw completion.error;
-      }
-    }
+    await deliverAnalytics();
     return new Response(null, { status: 204 });
   } catch (error) {
     await reportError(error, "analytics");

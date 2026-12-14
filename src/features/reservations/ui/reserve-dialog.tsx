@@ -49,7 +49,10 @@ export function ReserveDialog({
             {t(result === "pending" ? "pending" : "requestDescription")}
           </Dialog.Description>
           {result === "pending" ? (
-            <p className="font-bold" role="status">
+            <p
+              className="motion-safe:animate-action-confirmation font-bold"
+              role="status"
+            >
               {t("checkInbox")}
             </p>
           ) : (

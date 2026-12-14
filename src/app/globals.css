@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
 @theme {
+  --animate-action-confirmation: action-confirmation 200ms ease-out;
+  @keyframes action-confirmation {
+    from {
+      opacity: 0;
+      translate: 0 0.25rem;
+    }
+  }
   --font-sans: "Nunito Variable", system-ui, sans-serif;
   --color-background: #fffcf8;
   --color-foreground: #352c42;

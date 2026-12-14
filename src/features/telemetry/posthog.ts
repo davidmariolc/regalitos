@@ -51,7 +51,11 @@ export async function sendAnalytics(rows: unknown) {
     redirect: "error",
     signal: AbortSignal.timeout(8000),
   });
-  if (!response.ok || (await response.json()).status !== 1) {
+  if (!response.ok) {
+    throw new Error("PostHog rejected analytics");
+  }
+  const { status, quota_limited } = await response.json();
+  if ((status !== "Ok" && status !== 1) || quota_limited?.length) {
     throw new Error("PostHog rejected analytics");
   }
 }

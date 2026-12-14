@@ -6,6 +6,7 @@ import { getLocale } from "next-intl/server";
 import { accountClient } from "@/features/account/data/supabase";
 import { listId } from "@/features/lists/domain/list";
 import { shareToken } from "@/features/lists/domain/share";
+import { reportError } from "@/features/telemetry/sentry";
 import { deliverReservationEmails } from "./data/email";
 import { getPersonalReservation } from "./data/reservations";
 import {
@@ -53,6 +54,10 @@ export async function requestReservation(
       language_code: await getLocale(),
     }
   );
+  if (result?.error) {
+    const { error } = result;
+    after(() => reportError(error, "reservation"));
+  }
   const { data } = reservationResult.safeParse(result?.data);
   if (!data) {
     return "error";
@@ -74,6 +79,10 @@ export async function confirmReservation(code: string): Promise<string> {
       code,
     }
   );
+  if (result?.error) {
+    const { error } = result;
+    after(() => reportError(error, "reservation"));
+  }
   const { data } = reservationResult.safeParse(result?.data);
   scheduleReservationEmail(data?.event_id);
   return data?.status ?? "error";

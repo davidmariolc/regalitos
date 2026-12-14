@@ -75,12 +75,12 @@ create trigger analytics_reservation_event after insert on private.reservation_e
 for each row when (new.kind in ('confirmed', 'purchased'))
 execute function private.record_analytics_event('reservation');
 
--- Conserva el recorrido de las listas que ya tenían visitas o confirmaciones.
-insert into private.analytics_events (event, list_key, occurred_at)
-select 'list_shared', private.analytics_list_key(list_id), visited_at
+-- Incorpora los hitos previos con la fecha de inicio de la analítica.
+insert into private.analytics_events (event, list_key)
+select 'list_shared', private.analytics_list_key(list_id)
 from private.gift_list_first_visits
 union all
-select 'list_first_reservation_confirmed', private.analytics_list_key(list_id), confirmed_at
+select 'list_first_reservation_confirmed', private.analytics_list_key(list_id)
 from private.gift_list_first_reservations;
 
 create view private.shared_list_conversion as

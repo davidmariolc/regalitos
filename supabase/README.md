@@ -146,7 +146,8 @@ del servidor agrupadas por área y tipo.
 PostHog recibe eventos de registro, creación de listas, alta de regalos,
 primera visita, primera confirmación por lista, confirmaciones y compras.
 Los eventos de lista incluyen una clave opaca para relacionar sus hitos.
-La migración incorpora las primeras visitas y confirmaciones ya registradas.
+La migración incorpora los hitos previos con la fecha de inicio de la analítica.
+PostgreSQL conserva las fechas originales.
 Sentry recibe campos fijos. Las dos integraciones se ejecutan en el servidor
 con captura automática, perfiles de visitantes y trazas desactivados.
 

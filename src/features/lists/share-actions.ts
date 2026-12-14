@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { getLocale } from "next-intl/server";
 import { accountClient } from "@/features/account/data/supabase";
+import { reportError } from "@/features/telemetry/sentry";
 import { creatorClient } from "./data/lists";
 import { isPreviewAgent } from "./domain/preview-agent";
 import { shareDetails, shareOperation, shareToken } from "./domain/share";
@@ -39,5 +40,13 @@ export async function recordGuestVisit(token: string) {
   if (isPreviewAgent(agent) || !shareToken.safeParse(token).success) {
     return;
   }
-  await (await accountClient())?.rpc("record_shared_list_visit", { token });
+  const result = await (await accountClient())?.rpc(
+    "record_shared_list_visit",
+    {
+      token,
+    }
+  );
+  if (result?.error) {
+    await reportError(result.error, "shared-list");
+  }
 }

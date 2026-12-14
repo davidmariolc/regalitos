@@ -19,7 +19,16 @@ export function ConfirmReservation({ code }: { code: string }) {
       {result === "confirmed" ||
       result === "expired" ||
       result === "unavailable" ? (
-        <p role="status">{t(result)}</p>
+        <p
+          className={
+            result === "confirmed"
+              ? "motion-safe:animate-action-confirmation font-bold"
+              : undefined
+          }
+          role="status"
+        >
+          {t(result)}
+        </p>
       ) : (
         <>
           <p>{t("confirmDescription")}</p>

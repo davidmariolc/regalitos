@@ -64,8 +64,13 @@ export function CreatorGifts({
   const [editing, setEditing] = useState<SavedGift | "new">();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [added, setAdded] = useState(false);
   const close = useCallback(() => setEditing(undefined), []);
-  const add = useCallback(() => setEditing("new"), []);
+  const add = useCallback(() => {
+    setAdded(false);
+    setEditing("new");
+  }, []);
+  const announceAddition = useCallback(() => setAdded(true), []);
   const edit = useCallback(
     (event: MouseEvent<HTMLButtonElement>) =>
       setEditing(gifts.find((gift) => gift.id === event.currentTarget.value)),
@@ -87,6 +92,7 @@ export function CreatorGifts({
         close={close}
         gift={editing === "new" ? undefined : editing}
         list={list}
+        onAdded={announceAddition}
       />
     );
   }
@@ -100,6 +106,14 @@ export function CreatorGifts({
             {t("add")}
           </Button>
         ))}
+      {added && !preview ? (
+        <p
+          className="motion-safe:animate-action-confirmation font-bold"
+          role="status"
+        >
+          {t("added")}
+        </p>
+      ) : null}
       {!!failed && <p role="alert">{t("error")}</p>}
       {gifts.map((gift) => (
         <article className="border-border border-t py-4" key={gift.id}>
