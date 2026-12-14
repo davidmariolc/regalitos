@@ -10,7 +10,15 @@ import { Input } from "@/shared/ui/input";
 import { sharedPath } from "../domain/share";
 import { updateListShare } from "../share-actions";
 
-function ShareOptions({ name, url }: { name: string; url: string }) {
+function ShareOptions({
+  disabled,
+  name,
+  url,
+}: {
+  disabled: boolean;
+  name: string;
+  url: string;
+}) {
   const t = useTranslations("Sharing");
   const [text, setText] = useState(() => t("invitation", { name }));
   const [feedback, setFeedback] = useState("");
@@ -87,8 +95,12 @@ function ShareOptions({ name, url }: { name: string; url: string }) {
           {t("copy")}
         </Button>
         <a
-          className={buttonVariants({ variant: "ghost" })}
-          href={whatsapp.href}
+          aria-disabled={disabled}
+          className={buttonVariants({
+            variant: "ghost",
+            className: "aria-disabled:opacity-60",
+          })}
+          href={disabled ? undefined : whatsapp.href}
           rel="noreferrer"
           target="_blank"
         >
@@ -154,7 +166,14 @@ export function SharePanel({
       disabled={disabled || pending}
     >
       <legend className="px-2 text-lg font-black">{t("title")}</legend>
-      {!!url && <ShareOptions key={url} name={name} url={url} />}
+      {!!url && (
+        <ShareOptions
+          disabled={disabled || pending}
+          key={url}
+          name={name}
+          url={url}
+        />
+      )}
       <p className="text-muted-foreground text-sm">
         {token ? t("revokeHint") : null}
         {token || locked ? null : t("lockHint", { mode: lists(mode) })}

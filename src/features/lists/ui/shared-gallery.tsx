@@ -6,13 +6,13 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
-import { priorities } from "@/features/gifts/domain/gift";
+import { currencies, priorities } from "@/features/gifts/domain/gift";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import type { SharedGift, SharedList } from "../domain/share";
+import { filterSharedGifts, unitStates } from "../domain/share";
 import { recordGuestVisit } from "../share-actions";
 
-const unitStates = ["available", "reserved", "purchased"] as const;
 const selectClass =
   "border-border min-h-11 w-full rounded-xl border bg-white px-3 font-normal";
 
@@ -155,6 +155,26 @@ export function SharedGallery({
   );
 
   useEffect(() => {
+    const content = document.querySelector<HTMLElement>("#shared-list-content");
+    function hide(event: PageTransitionEvent) {
+      if (event.persisted && content) {
+        content.hidden = true;
+      }
+    }
+    function revalidate(event: PageTransitionEvent) {
+      if (event.persisted) {
+        window.location.reload();
+      }
+    }
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", revalidate);
+    return () => {
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", revalidate);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!list.is_guest) {
       return;
     }
@@ -169,17 +189,7 @@ export function SharedGallery({
     return () => document.removeEventListener("visibilitychange", visit);
   }, [list.is_guest, token]);
 
-  const max = budget === "" ? null : Number(budget);
-  const results = list.gifts.filter(
-    (gift) =>
-      (!status ||
-        unitStates.some(
-          (state) => state === status && !!gift.units?.[state]
-        )) &&
-      (max === null || (gift.price !== null && gift.price <= max)) &&
-      (!currency || (gift.price !== null && gift.currency === currency)) &&
-      (!priority || gift.priority === priority)
-  );
+  const results = filterSharedGifts(list.gifts, filters);
 
   return (
     <section aria-labelledby="shared-gifts" className="mt-7">
@@ -233,8 +243,11 @@ export function SharedGallery({
               value={currency}
             >
               <option value="">{t("all")}</option>
-              <option value="PEN">PEN</option>
-              <option value="USD">USD</option>
+              {currencies.options.map((code) => (
+                <option key={code} value={code}>
+                  {code}
+                </option>
+              ))}
             </select>
           </label>
           <label className="grid gap-1 font-bold">

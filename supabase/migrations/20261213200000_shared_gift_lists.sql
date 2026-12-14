@@ -54,22 +54,19 @@ grant execute on function public.manage_gift_list_share(uuid, text, uuid, text)
 
 -- El token, y no el identificador de la lista, concede acceso. Una lista
 -- guardada podrá guardar el token original y consultar esta misma vigencia.
-create function private.accessible_gift_list(token uuid)
-returns setof public.gift_lists
-language sql stable set search_path = ''
-as $$
-  select * from public.gift_lists
-  where share_token = token and status in ('active', 'closed');
-$$;
-revoke all on function private.accessible_gift_list(uuid)
-  from public, anon, authenticated;
+create view private.accessible_gift_lists as
+select * from public.gift_lists
+where share_token is not null and status in ('active', 'closed');
+
+revoke all on private.accessible_gift_lists from public, anon, authenticated;
 
 create function public.shared_list_metadata(token uuid)
 returns jsonb
 language sql stable security definer set search_path = ''
 as $$
   select jsonb_build_object('name', l.name, 'cover', l.cover)
-  from private.accessible_gift_list(token) as l;
+  from private.accessible_gift_lists as l
+  where l.share_token = token;
 $$;
 
 create function public.shared_list_gallery(token uuid)
@@ -83,7 +80,7 @@ as $$
     'is_guest', (select auth.uid()) is distinct from l.creator_id,
     'gifts', coalesce(gallery.gifts, '[]'::jsonb)
   )
-  from private.accessible_gift_list(token) as l
+  from private.accessible_gift_lists as l
   cross join lateral (
     select jsonb_agg(jsonb_build_object(
       'id', g.id, 'name', g.name, 'description', g.description, 'price', g.price,
@@ -94,7 +91,8 @@ as $$
                end
     ) order by g.created_at, g.id) as gifts
     from public.gifts as g where g.list_id = l.id
-  ) as gallery;
+  ) as gallery
+  where l.share_token = token;
 $$;
 
 create function public.shared_gift_image_path(token uuid, gift_id uuid)
@@ -102,9 +100,9 @@ returns text
 language sql stable security definer set search_path = ''
 as $$
   select g.list_id::text || '/' || g.image_id::text || '.webp'
-  from private.accessible_gift_list(token) as l
+  from private.accessible_gift_lists as l
   join public.gifts as g on g.list_id = l.id
-  where g.id = gift_id;
+  where l.share_token = token and g.id = gift_id;
 $$;
 
 create function public.record_shared_list_visit(token uuid)
@@ -115,8 +113,8 @@ begin
   -- Bloquea mientras se registra la visita para que una revocación concurrente
   -- no permita contabilizar el token después de haberlo invalidado.
   insert into private.gift_list_first_visits (list_id)
-  select l.id from public.gift_lists as l
-  where l.share_token = token and l.status in ('active', 'closed')
+  select l.id from private.accessible_gift_lists as l
+  where l.share_token = token
     and l.creator_id is distinct from (select auth.uid())
   for share of l
   on conflict do nothing;

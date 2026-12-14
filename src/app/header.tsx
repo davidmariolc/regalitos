@@ -1,17 +1,42 @@
 "use client";
 import { Gift, Globe2, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { Link, usePathname } from "@/i18n/navigation";
+import { useCallback } from "react";
+import { getPathname, Link, usePathname } from "@/i18n/navigation";
 
 export function Header() {
   const path = usePathname();
-  const targetLocale = useLocale() === "en" ? "es" : "en";
+  const locale = useLocale();
+  const targetLocale = locale === "en" ? "es" : "en";
+  const sharedList = path.startsWith("/share/");
   const t = useTranslations("Account");
+  const leaveShare = useCallback(
+    (event: { preventDefault: () => void }) => {
+      if (sharedList) {
+        event.preventDefault();
+        window.location.assign(getPathname({ href: "/", locale }));
+      }
+    },
+    [locale, sharedList]
+  );
+  const switchShareLanguage = useCallback(
+    (event: { preventDefault: () => void }) => {
+      if (sharedList) {
+        event.preventDefault();
+        window.location.assign(
+          getPathname({ href: path, locale: targetLocale, forcePrefix: true })
+        );
+      }
+    },
+    [path, sharedList, targetLocale]
+  );
   return (
     <header className="flex flex-wrap items-center justify-between gap-1 py-5 md:py-7">
       <Link
         className="flex items-center gap-1.5 text-xl font-black tracking-tight sm:text-3xl"
         href="/"
+        onNavigate={leaveShare}
+        prefetch={sharedList ? false : undefined}
       >
         <Gift
           aria-hidden="true"
@@ -25,6 +50,7 @@ export function Header() {
           className="hover:bg-accent flex min-h-11 items-center gap-2 rounded-full px-2 sm:px-3"
           href={path}
           locale={targetLocale}
+          onNavigate={switchShareLanguage}
           prefetch={false}
         >
           <Globe2 aria-hidden="true" className="size-5" />

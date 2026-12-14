@@ -104,6 +104,16 @@ test("el enlace y el QR permiten consultar sin sesión hasta que el creador revo
     );
     expect(preview).not.toContain('property="og:description"');
     expect(preview).not.toContain("Un saludo secreto");
+    const otherPreview = await guest.request.get(url, {
+      headers: { "User-Agent": "quora link preview" },
+    });
+    const previewHtml = await otherPreview.text();
+    expect(previewHtml).toContain('property="og:title"');
+    expect(previewHtml).not.toContain("Un saludo secreto");
+    const unknownPreview = await guest.request.get(url, {
+      headers: { "User-Agent": "Example Unfurler/1.0" },
+    });
+    expect(await unknownPreview.text()).not.toContain("Un saludo secreto");
     expect(
       (
         await guest.request.get(new URL("/share-covers/birthday.png", url).href)
@@ -129,8 +139,13 @@ test("el enlace y el QR permiten consultar sin sesión hasta que el creador revo
     expect((await guest.goto(String(decoded?.data)))?.status()).toBe(404);
     const replacement = await link.inputValue();
     expect((await guest.goto(replacement))?.status()).toBe(200);
+    await guest.getByRole("link", { name: "English" }).click();
+    await expect(guest.getByRole("heading", { name: "Gifts" })).toBeVisible();
     await button("Desactivar enlace").click();
     await expect(link).toHaveCount(0);
+    await guest.goBack();
+    await expect(guest.getByRole("heading", { name: "404" })).toBeVisible();
+    await expect(guest.getByText("Un saludo secreto")).toHaveCount(0);
     expect((await guest.reload())?.status()).toBe(404);
     expect(
       (
@@ -232,9 +247,17 @@ test("la galería bilingüe filtra los regalos y respeta el cierre, el archivo y
     await expect(book).toContainText("PEN");
     await expect(course).toContainText("USD");
     await expect(book.getByRole("definition").first()).toHaveText("2");
-    await expect(
-      book.getByRole("button", { name: "Reservar: Libro de recetas" })
-    ).toBeEnabled();
+    const reserve = book.getByRole("button", {
+      name: "Reservar: Libro de recetas",
+    });
+    await reserve.click();
+    await expect(guest.getByRole("dialog")).toContainText(
+      "Las reservas estarán disponibles próximamente."
+    );
+    await guest
+      .getByRole("dialog")
+      .getByRole("button", { name: "Cerrar" })
+      .click();
     await expect(book.locator("img")).not.toHaveJSProperty("naturalWidth", 0);
     const image = new URL(
       String(await book.locator("img").getAttribute("src")),

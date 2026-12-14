@@ -35,3 +35,33 @@ export const sharedPath = (token: string) => `/share/${token}`;
 
 export type SharedGift = z.infer<typeof sharedGift>;
 export type SharedList = z.infer<typeof sharedList>;
+
+export const unitStates = ["available", "reserved", "purchased"] as const;
+
+export function filterSharedGifts(
+  gifts: SharedGift[],
+  {
+    status,
+    budget,
+    currency,
+    priority,
+  }: {
+    status: string;
+    budget: string;
+    currency: string;
+    priority: string;
+  }
+) {
+  const max = budget === "" ? null : Number(budget);
+
+  return gifts.filter(
+    (gift) =>
+      (!status ||
+        unitStates.some(
+          (state) => state === status && !!gift.units?.[state]
+        )) &&
+      (max === null || (gift.price !== null && gift.price <= max)) &&
+      (!currency || (gift.price !== null && gift.currency === currency)) &&
+      (!priority || gift.priority === priority)
+  );
+}
