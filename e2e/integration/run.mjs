@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import settings from "./settings.json" with { type: "json" };
 
 const { site, api, mailpit, mailSecret } = settings;
@@ -16,6 +17,7 @@ const supabaseEnv = {
 };
 
 let commandProcess;
+let application;
 let interrupted = false;
 
 function interrupt(signal, exitCode) {
@@ -80,6 +82,21 @@ function supabase(args, options = {}) {
   );
 }
 
+async function waitForApplication(server) {
+  const deadline = Date.now() + 30_000;
+  while (!interrupted && server.exitCode === null && Date.now() < deadline) {
+    // biome-ignore lint/performance/noAwaitInLoops: Wait for the Next.js server to accept requests.
+    const response = await fetch(site, {
+      signal: AbortSignal.timeout(500),
+    }).catch(() => null);
+    if (response?.ok) {
+      return;
+    }
+    await setTimeout(200);
+  }
+  throw new Error(`Integration test server did not start at ${site}`);
+}
+
 try {
   const directory = join(workdir, "supabase");
   cpSync("supabase/migrations", join(directory, "migrations"), {
@@ -125,6 +142,40 @@ try {
     throw new Error("Supabase did not supply local test keys");
   }
 
+  const env = {
+    ...process.env,
+    SITE_URL: site,
+    VERCEL_ENV: "",
+    SUPABASE_URL: api,
+    SUPABASE_PUBLISHABLE_KEY: credentials.PUBLISHABLE_KEY,
+    SUPABASE_SECRET_KEY: credentials.SECRET_KEY,
+    RESERVATION_MAILPIT_URL: mailpit,
+    RESERVATION_MAIL_SECRET: mailSecret,
+    RESEND_API_KEY: "",
+    RESERVATION_EMAIL_FROM: "",
+    POSTHOG_PROJECT_TOKEN: "",
+    ANALYTICS_CRON_SECRET: "",
+    SENTRY_DSN: "",
+  };
+  if (
+    await fetch(site, { signal: AbortSignal.timeout(500) }).catch(() => null)
+  ) {
+    throw new Error(`Integration test port is already in use at ${site}`);
+  }
+  const { hostname, port } = new URL(site);
+  application = spawn(
+    process.execPath,
+    [
+      "node_modules/next/dist/bin/next",
+      "start",
+      "--hostname",
+      hostname,
+      "--port",
+      port,
+    ],
+    { env, stdio: "inherit" }
+  );
+  await waitForApplication(application);
   await run(
     "pnpm",
     [
@@ -135,23 +186,7 @@ try {
       "playwright.integration.config.ts",
       ...process.argv.slice(2),
     ],
-    {
-      env: {
-        ...process.env,
-        SITE_URL: site,
-        VERCEL_ENV: "",
-        SUPABASE_URL: api,
-        SUPABASE_PUBLISHABLE_KEY: credentials.PUBLISHABLE_KEY,
-        SUPABASE_SECRET_KEY: credentials.SECRET_KEY,
-        RESERVATION_MAILPIT_URL: mailpit,
-        RESERVATION_MAIL_SECRET: mailSecret,
-        RESEND_API_KEY: "",
-        RESERVATION_EMAIL_FROM: "",
-        POSTHOG_PROJECT_TOKEN: "",
-        ANALYTICS_CRON_SECRET: "",
-        SENTRY_DSN: "",
-      },
-    }
+    { env }
   );
 } catch (error) {
   if (!interrupted) {
@@ -160,6 +195,11 @@ try {
   }
 } finally {
   try {
+    if (application?.exitCode === null && application.signalCode === null) {
+      const closed = once(application, "close");
+      application.kill();
+      await closed;
+    }
     await supabase(["stop", "--no-backup"], { cleanup: true });
   } finally {
     rmSync(workdir, { recursive: true, force: true });
