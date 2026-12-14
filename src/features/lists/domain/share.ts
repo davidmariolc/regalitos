@@ -28,6 +28,8 @@ export const sharedList = detailsSchema
   .extend({
     gifts: sharedGift.array(),
     is_guest: z.boolean(),
+    show_availability: z.boolean().optional(),
+    next_expiry: z.iso.datetime({ offset: true }).nullable().optional(),
     status: z.enum(["active", "closed"]),
   });
 

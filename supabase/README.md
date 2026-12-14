@@ -29,8 +29,9 @@ Si ya tienes la base local, aplica primero las migraciones pendientes con
 4. Pon las cuatro variables de Next.js del ejemplo en `.env.local` o en el
    entorno del servidor. Usa el mismo origen en `SITE_URL` y en el navegador,
    con HTTPS en producción. La clave secreta de Supabase se usa solo en el
-   servidor para eliminar la cuenta verificada y gestionar archivos de regalos. No uses el prefijo
-   `NEXT_PUBLIC_` para secretos.
+   servidor para eliminar cuentas verificadas, gestionar archivos de regalos
+   y enviar al buzón de prueba. Mantén los secretos sin el prefijo
+   `NEXT_PUBLIC_`.
 5. Abre «Mi cuenta», cancela el consentimiento y vuelve a entrar con Google.
    Comprueba el correo, cambia de idioma y cierra la sesión. Con una cuenta
    de prueba, vuelve a entrar, cancela el borrado y después confírmalo.
@@ -39,8 +40,8 @@ Si ya tienes la base local, aplica primero las migraciones pendientes con
 Auth conserva el correo y el perfil. La tabla `accounts` solo contiene el
 identificador y la fecha de alta. Al confirmar la eliminación se cierran
 las sesiones, se borra el usuario en Auth y la clave foránea elimina su
-cuenta y sus listas. Cuando se añadan reservas habrá que integrar los avisos
-a invitados antes de perder los destinatarios.
+cuenta y sus listas. El buzón de salida conserva los datos necesarios para
+avisar a los invitados con reservas confirmadas al eliminar sus listas.
 
 ## Listas de regalos
 
@@ -76,3 +77,30 @@ conecta a direcciones IPv4 públicas. Comprueba cada destino, incluso para
 imágenes y redirecciones (hasta tres por descarga). El plazo total es de
 seis segundos y se lee hasta 1 MB de HTML. Si no se pueden obtener los
 datos de la tienda, el creador puede completar el formulario manualmente.
+
+## Reservas y buzón local
+
+Aplica la migración de reservas y arranca Supabase con Realtime y Mailpit.
+Para probar el correo con el buzón local, configura
+`RESERVATION_MAILPIT_URL=http://127.0.0.1:54324` en `.env.local` junto con
+`SITE_URL` y las claves de la instancia local. Abre el buzón en esa misma
+URL. El adaptador de prueba solo acepta una dirección HTTP en `127.0.0.1`.
+
+1. Comparte una lista activa con un regalo de una unidad, abre el enlace
+   privado en dos sesiones de invitado y envía ambos formularios. Una sesión
+   obtiene el apartado y la otra recibe un aviso.
+2. En Mailpit, abre el correo de verificación y confirma la reserva. Repite
+   la confirmación y verifica que las unidades reservadas no cambian. Usa
+   el segundo correo para abrir la gestión de la reserva.
+3. En otro regalo con cinco unidades, reserva y confirma las cinco. Marca
+   tres como compradas y verifica desde la galería que quedan dos disponibles
+   y tres compradas. Deshacer la compra devuelve las tres unidades a
+   «Reservado». Archiva la lista o revoca el enlace privado y comprueba que
+   el enlace personal sigue funcionando.
+
+Los recuentos se consultan de nuevo al recibir una señal privada de Realtime
+o al vencer el próximo apartado. El enlace privado autoriza la consulta de
+la galería y el enlace personal solo autoriza acciones sobre una reserva.
+Los eventos y sus destinatarios quedan en el esquema `private`. La integración
+de Resend, la recuperación de enlaces, los recordatorios y el envío de avisos
+usan ese buzón de salida en la entrega 7.

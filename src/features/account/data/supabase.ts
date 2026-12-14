@@ -67,8 +67,8 @@ export async function currentCreator() {
   return verifiedCreator(client);
 }
 
-// Sin cookies del usuario. La clave de administración se limita al borrado de cuentas y la gestión de imágenes.
-function serviceClient() {
+// Sin cookies del usuario. Solo los módulos del servidor pueden usar la clave de administración.
+export function serviceClient() {
   const url = process.env.SUPABASE_URL;
   const secret = process.env.SUPABASE_SECRET_KEY;
   if (!(url && secret)) {

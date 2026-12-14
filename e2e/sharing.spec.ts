@@ -252,7 +252,13 @@ test("la galería bilingüe filtra los regalos y respeta el cierre, el archivo y
     });
     await reserve.click();
     await expect(guest.getByRole("dialog")).toContainText(
-      "Las reservas estarán disponibles próximamente."
+      "Apartaremos las unidades durante 15 minutos mientras confirmas tu correo."
+    );
+    await expect(guest.getByLabel("Tu nombre")).toBeVisible();
+    await expect(guest.getByLabel("Tu correo")).toBeVisible();
+    await expect(guest.getByLabel("Unidades para reservar")).toHaveAttribute(
+      "max",
+      "2"
     );
     await guest
       .getByRole("dialog")

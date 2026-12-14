@@ -1,7 +1,7 @@
 "use client";
 import { ArrowLeft, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { MouseEvent } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { useCallback, useEffect, useState } from "react";
 import type { SavedGift } from "@/features/gifts/domain/gift";
 import { CreatorGifts } from "@/features/gifts/ui/creator-gifts";
@@ -19,10 +19,12 @@ export function ListEditor({
   list,
   gifts,
   site,
+  children,
 }: {
   list: GiftList;
   gifts: SavedGift[];
   site: string | undefined;
+  children?: ReactNode;
 }) {
   const t = useTranslations("Lists");
   const { details, edit, state } = useAutosave(list);
@@ -129,6 +131,7 @@ export function ListEditor({
               token={list.share_token}
             />
           )}
+        {children}
         <ListActions
           details={details}
           hasUnsavedChanges={state !== "saved"}

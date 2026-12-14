@@ -8,6 +8,7 @@ import type { ListDetails } from "@/features/lists/domain/list";
 import { sharedPath } from "@/features/lists/domain/share";
 import { ListPreview } from "@/features/lists/ui/list-preview";
 import { SharedGallery } from "@/features/lists/ui/shared-gallery";
+import { reservationRealtime } from "@/features/reservations/data/reservations";
 import { getPathname } from "@/i18n/navigation";
 
 interface Props {
@@ -85,6 +86,7 @@ export default async function SharedGiftList({ params }: Props) {
       <SharedGallery
         list={list}
         path={getPathname({ href: sharedPath(token), locale })}
+        realtime={reservationRealtime()}
         token={token}
       />
     </div>

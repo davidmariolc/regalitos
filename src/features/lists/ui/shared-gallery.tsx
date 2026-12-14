@@ -3,10 +3,12 @@
 import { Gift } from "lucide-react";
 import Image from "next/image";
 import { useFormatter, useTranslations } from "next-intl";
-import { Dialog } from "radix-ui";
-import type { ChangeEvent } from "react";
-import { useCallback, useEffect, useState } from "react";
+import type { ChangeEvent, MouseEvent } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { currencies, priorities } from "@/features/gifts/domain/gift";
+import { ReserveDialog } from "@/features/reservations/ui/reserve-dialog";
+import type { RealtimeSettings } from "@/features/reservations/ui/use-reservation-updates";
+import { useReservationUpdates } from "@/features/reservations/ui/use-reservation-updates";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import type { SharedGift, SharedList } from "../domain/share";
@@ -16,49 +18,23 @@ import { recordGuestVisit } from "../share-actions";
 const selectClass =
   "border-border min-h-11 w-full rounded-xl border bg-white px-3 font-normal";
 
-function ReserveButton({ gift }: { gift: SharedGift }) {
-  const t = useTranslations("SharedList");
-  return (
-    <Dialog.Root>
-      <Dialog.Trigger asChild>
-        <Button
-          aria-label={t("reserveGift", { name: gift.name })}
-          className="mt-auto self-start"
-          disabled={!gift.units?.available}
-        >
-          {t("reserve")}
-        </Button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="bg-foreground/40 fixed inset-0" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 grid w-[min(100%-2rem,24rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-3xl bg-white p-6 shadow-xl">
-          <Dialog.Title className="text-xl font-black">
-            {t("reserveGift", { name: gift.name })}
-          </Dialog.Title>
-          <Dialog.Description>{t("reservationsSoon")}</Dialog.Description>
-          <Dialog.Close asChild>
-            <Button className="justify-self-start" variant="ghost">
-              {t("dismiss")}
-            </Button>
-          </Dialog.Close>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
 function GiftCard({
   gift,
   image,
-  reserve,
+  onReserve,
 }: {
   gift: SharedGift;
   image: string | null;
-  reserve: boolean;
+  onReserve?: (gift: SharedGift, trigger: HTMLButtonElement) => void;
 }) {
   const t = useTranslations("SharedList");
   const gifts = useTranslations("Gifts");
   const format = useFormatter();
+  const reserve = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) =>
+      onReserve?.(gift, event.currentTarget),
+    [gift, onReserve]
+  );
   return (
     <article className="border-border flex h-full flex-col overflow-hidden rounded-3xl border bg-white shadow-sm">
       {image ? (
@@ -119,9 +95,15 @@ function GiftCard({
           </a>
         )}
       </div>
-      {!!reserve && (
+      {!!onReserve && (
         <div className="px-5 pb-5">
-          <ReserveButton gift={gift} />
+          <Button
+            aria-label={t("reserveGift", { name: gift.name })}
+            disabled={!gift.units?.available}
+            onClick={reserve}
+          >
+            {t("reserve")}
+          </Button>
         </div>
       )}
     </article>
@@ -132,10 +114,12 @@ export function SharedGallery({
   list,
   token,
   path,
+  realtime,
 }: {
   list: SharedList;
   token: string;
   path: string;
+  realtime: RealtimeSettings | null;
 }) {
   const t = useTranslations("SharedList");
   const gifts = useTranslations("Gifts");
@@ -146,6 +130,41 @@ export function SharedGallery({
     priority: "",
   });
   const { status, budget, currency, priority } = filters;
+  const [selected, setSelected] = useState<{
+    id: string;
+    name: string;
+    available: number;
+  } | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const selectGift = useCallback(
+    (gift: SharedGift, button: HTMLButtonElement) => {
+      if (gift.units?.available) {
+        trigger.current = button;
+        setSelected({
+          id: gift.id,
+          name: gift.name,
+          available: gift.units.available,
+        });
+      }
+    },
+    []
+  );
+  const closeReservation = useCallback(() => setSelected(null), []);
+  const restoreFocus = useCallback((event: Event) => {
+    event.preventDefault();
+    if (trigger.current?.isConnected && !trigger.current.disabled) {
+      trigger.current.focus();
+    } else {
+      heading.current?.focus();
+    }
+  }, []);
+  useReservationUpdates({
+    enabled: list.show_availability ?? false,
+    token,
+    realtime,
+    nextExpiry: list.next_expiry,
+  });
   const changeFilter = useCallback(
     (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       const { name, value } = event.currentTarget;
@@ -193,7 +212,12 @@ export function SharedGallery({
 
   return (
     <section aria-labelledby="shared-gifts" className="mt-7">
-      <h2 className="mb-4 text-2xl font-black" id="shared-gifts">
+      <h2
+        className="mb-4 text-2xl font-black"
+        id="shared-gifts"
+        ref={heading}
+        tabIndex={-1}
+      >
         {gifts("heading")}
       </h2>
       {list.status === "closed" && (
@@ -283,7 +307,11 @@ export function SharedGallery({
                 <GiftCard
                   gift={gift}
                   image={gift.has_image ? `${path}/image/${gift.id}` : null}
-                  reserve={list.is_guest && list.status === "active"}
+                  onReserve={
+                    list.is_guest && list.status === "active"
+                      ? selectGift
+                      : undefined
+                  }
                 />
               </li>
             ))}
@@ -297,6 +325,14 @@ export function SharedGallery({
           </p>
         )}
       </div>
+      {!!selected && (
+        <ReserveDialog
+          gift={selected}
+          onClose={closeReservation}
+          onCloseAutoFocus={restoreFocus}
+          token={token}
+        />
+      )}
     </section>
   );
 }
