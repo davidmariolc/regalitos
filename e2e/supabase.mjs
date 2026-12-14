@@ -1,7 +1,7 @@
 // Contrato HTTP mínimo de Supabase Auth. El SDK y el intercambio PKCE son reales.
 import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { listRequest } from "./lists.mjs";
+import { listRequest, shareRequest } from "./lists.mjs";
 import { storage } from "./storage.mjs";
 
 const sessions = new Map();
@@ -95,6 +95,15 @@ createServer(async (request, response) => {
     sessions.has(token)
   ) {
     await listRequest(request, response, searchParams, sessions.get(token));
+    return;
+  }
+  if (pathname.startsWith("/rest/v1/rpc/")) {
+    await shareRequest(
+      request,
+      response,
+      pathname.split("/").at(-1),
+      sessions.get(token)
+    );
     return;
   }
   handleSession({ request, response, pathname, token, searchParams });

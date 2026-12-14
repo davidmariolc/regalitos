@@ -60,9 +60,6 @@ export async function manageList(id: string, form: FormData) {
   if (typeof action !== "string" || !Object.hasOwn(allowed, action)) {
     return "error";
   }
-  if (action === "share" && form.get("mode") !== list.mode) {
-    return "changed";
-  }
   const changes = allowed[action as keyof typeof allowed];
   if (!changes || (action === "activate" && !list.name.trim())) {
     return "error";

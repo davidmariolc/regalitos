@@ -49,10 +49,13 @@ creador tiene acceso a sus filas con su sesión de Google. Archivar conserva
 el estado anterior en `archived_from`. Al restaurar una lista que estaba
 activa se vuelve a comprobar el límite de 20 por creador.
 
-La primera acción de compartir fija `mode_locked` de forma irreversible.
-Al incorporar el enlace privado, conserva este bloqueo incluso si el enlace
-se desactiva o sustituye. Este indicador no cuenta visitas de invitados ni
-determina la métrica de listas compartidas.
+Generar el enlace privado fija `mode_locked` de forma irreversible. Las consultas
+de invitados validan el token vigente y el estado activo o cerrado antes de
+devolver la galería, los metadatos o las imágenes. Una referencia a una lista
+guardada puede conservar ese mismo token y consultar `shared_list_gallery`.
+Los permisos de las reservas y los enlaces personales se gestionan de forma
+independiente. La primera visita registrada desde la galería se guarda por lista
+en `private.gift_list_first_visits` y se conserva al sustituir el token.
 
 ## Regalos e imágenes
 

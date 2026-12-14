@@ -16,5 +16,12 @@ export default async function EditList({
     const t = await getTranslations("Lists");
     return <p role="alert">{t("error")}</p>;
   }
-  return <ListEditor gifts={gifts} key={list.id} list={list} />;
+  return (
+    <ListEditor
+      gifts={gifts}
+      key={list.id}
+      list={list}
+      site={process.env.SITE_URL}
+    />
+  );
 }

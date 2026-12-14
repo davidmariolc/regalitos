@@ -31,11 +31,10 @@ export async function storage(request, response, pathname, user) {
     return;
   }
   if (pathname.startsWith(`${signed}/`)) {
-    const bytes = files.get(pathname.slice(signed.length + 1));
-    response
-      .writeHead(bytes ? 200 : 404, { "Content-Type": "image/webp" })
-      .end(bytes);
-    return;
+    return readFile(response, pathname.slice(signed.length + 1));
+  }
+  if (admin && request.method === "GET" && pathname.startsWith(`${bucket}/`)) {
+    return readFile(response, pathname.slice(bucket.length + 1));
   }
   if (admin && request.method === "POST") {
     const path = pathname.slice(bucket.length + 1);
@@ -59,4 +58,11 @@ export async function storage(request, response, pathname, user) {
     return;
   }
   response.writeHead(403).end();
+}
+
+function readFile(response, path) {
+  const bytes = files.get(path);
+  response
+    .writeHead(bytes ? 200 : 404, { "Content-Type": "image/webp" })
+    .end(bytes);
 }

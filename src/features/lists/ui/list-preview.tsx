@@ -5,12 +5,18 @@ import type { ListDetails } from "../domain/list";
 export function ListPreview({
   list,
   compact = false,
+  primary = false,
 }: {
-  list: ListDetails;
+  list: Pick<
+    ListDetails,
+    "cover" | "occasion" | "event_date" | "name" | "welcome" | "description"
+  >;
   compact?: boolean;
+  primary?: boolean;
 }) {
   const t = useTranslations("Lists");
   const format = useFormatter();
+  const Title = primary ? "h1" : "h3";
   return (
     <>
       {list.cover !== "none" && (
@@ -34,9 +40,11 @@ export function ListPreview({
           {list.event_date !== null &&
             ` · ${format.dateTime(new Date(list.event_date), { dateStyle: "medium", timeZone: "UTC" })}`}
         </p>
-        <h3 className="text-2xl font-black">
+        <Title
+          className={primary ? "text-4xl font-black" : "text-2xl font-black"}
+        >
           {list.name.trim() || t("untitled")}
-        </h3>
+        </Title>
         {!compact && (
           <>
             <p className="font-semibold whitespace-pre-wrap">{list.welcome}</p>

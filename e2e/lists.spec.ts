@@ -51,7 +51,7 @@ const actions = {
     name: "Nombre de la lista",
     preview: "Vista previa",
     activate: "Activar lista",
-    share: "Copiar resumen para compartir",
+    share: "Generar enlace privado",
     customize: "Personalizar",
     other: "Para otra persona",
     close: "Cerrar lista",
@@ -68,7 +68,7 @@ const actions = {
     name: "List name",
     preview: "Preview",
     activate: "Activate list",
-    share: "Copy summary to share",
+    share: "Generate private link",
     customize: "Customize",
     other: "For someone else",
     close: "Close list",
@@ -113,10 +113,11 @@ for (const locale of ["es", "en"] as const) {
     await button(customize).click();
     await page.getByLabel(other).check();
     await button(preview).click();
-    await page.context().grantPermissions(["clipboard-write"]);
     await button(share).click();
     await expect(
-      page.getByText(locale === "es" ? "Texto copiado." : "Text copied.")
+      page.getByLabel(locale === "es" ? "Enlace privado" : "Private link", {
+        exact: true,
+      })
     ).toBeVisible();
     await button(customize).click();
     await expect(page.getByLabel(other)).toBeDisabled();
@@ -255,10 +256,7 @@ test("otra pestaña no sobrescribe campos al avanzar ni fija una modalidad disti
   await other.getByLabel("Para otra persona").check();
   await expect(other.getByText("Guardado", { exact: true })).toBeVisible();
   await page.bringToFront();
-  await page.context().grantPermissions(["clipboard-write"]);
-  await page
-    .getByRole("button", { name: "Copiar resumen para compartir" })
-    .click();
+  await page.getByRole("button", { name: "Generar enlace privado" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "La modalidad cambió"
   );

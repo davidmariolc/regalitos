@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { json } from "node:stream/consumers";
 
 const gifts = new Map();
 const lists = new Map();
@@ -36,6 +37,7 @@ export async function listRequest(request, response, params, user) {
       creator_id: user.id,
       mode: "self",
       mode_locked: false,
+      share_token: null,
       occasion: "birthday",
       event_date: null,
       description: "",
@@ -92,4 +94,85 @@ function giftRequest({ request, response, params, user, id, values }) {
       request.headers.accept?.includes("vnd.pgrst.object") ? rows[0] : rows
     )
   );
+}
+
+async function updateShare(request, user) {
+  const { list_id, expected_mode, expected_token, operation } =
+    await json(request);
+  const list = lists.get(list_id);
+  if (
+    list?.creator_id !== user?.id ||
+    !["active", "closed"].includes(list?.status)
+  ) {
+    return "error";
+  }
+  if (list.mode !== expected_mode || list.share_token !== expected_token) {
+    return "changed";
+  }
+  if (operation === "disable") {
+    list.share_token = null;
+  } else {
+    list.share_token = randomUUID();
+    list.mode_locked = true;
+  }
+  return "";
+}
+
+export async function shareRequest(request, response, operation, user) {
+  if (operation === "manage_gift_list_share") {
+    response.end(JSON.stringify(await updateShare(request, user)));
+    return;
+  }
+  const { token, gift_id } = await json(request);
+  const list = [...lists.values()].find(
+    (row) =>
+      row.share_token === token && ["active", "closed"].includes(row.status)
+  );
+  if (!list) {
+    response.end("null");
+    return;
+  }
+  const { name, cover, occasion, event_date, welcome, description, status } =
+    list;
+  const is_guest = list.creator_id !== user?.id;
+  switch (operation) {
+    case "shared_list_metadata":
+      response.end(JSON.stringify({ name, cover }));
+      break;
+    case "shared_list_gallery":
+      response.end(
+        JSON.stringify({
+          name,
+          cover,
+          occasion,
+          event_date,
+          welcome,
+          description,
+          status,
+          is_guest,
+          gifts: [...gifts.values()]
+            .filter((gift) => gift.list_id === list.id)
+            .map(({ quantity, image_id, list_id: _list, ...gift }) => ({
+              ...gift,
+              has_image: !!image_id,
+              units:
+                !is_guest && list.mode === "self"
+                  ? null
+                  : { available: quantity, reserved: 0, purchased: 0 },
+            })),
+        })
+      );
+      break;
+    case "shared_gift_image_path": {
+      const gift = gifts.get(gift_id);
+      const imagePath =
+        gift?.list_id === list.id && gift.image_id
+          ? `${list.id}/${gift.image_id}.webp`
+          : null;
+      response.end(JSON.stringify(imagePath));
+      break;
+    }
+    default:
+      response.end("null");
+  }
 }

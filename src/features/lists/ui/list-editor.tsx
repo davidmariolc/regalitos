@@ -12,14 +12,17 @@ import { steps } from "../domain/list";
 import { ListActions } from "./list-actions";
 import { ListPreview } from "./list-preview";
 import { Personalization } from "./personalization";
+import { SharePanel } from "./share-panel";
 import { useAutosave } from "./use-autosave";
 
 export function ListEditor({
   list,
   gifts,
+  site,
 }: {
   list: GiftList;
   gifts: SavedGift[];
+  site: string | undefined;
 }) {
   const t = useTranslations("Lists");
   const { details, edit, state } = useAutosave(list);
@@ -114,6 +117,18 @@ export function ListEditor({
             <CreatorGifts gifts={gifts} list={list.id} preview />
           </div>
         )}
+        {details.step === "preview" &&
+          (list.status === "active" || list.status === "closed") && (
+            <SharePanel
+              disabled={state !== "saved"}
+              id={list.id}
+              locked={list.mode_locked}
+              mode={details.mode}
+              name={details.name}
+              site={site}
+              token={list.share_token}
+            />
+          )}
         <ListActions
           details={details}
           hasUnsavedChanges={state !== "saved"}

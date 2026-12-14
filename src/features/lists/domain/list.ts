@@ -37,6 +37,7 @@ export const listSchema = detailsSchema.extend({
   id: listId,
   creator_id: z.uuid(),
   mode_locked: z.boolean(),
+  share_token: z.uuidv4().nullable(),
   status: z.enum(statuses),
   archived_from: z.enum(["draft", "active", "closed"]).nullable(),
 });
@@ -51,6 +52,5 @@ export function transitions(list: GiftList) {
     close: list.status === "active" ? { status: "closed" } : null,
     reopen: list.status === "closed" ? { status: "active" } : null,
     restore: list.status === "archived" ? { status: list.archived_from } : null,
-    share: list.status === "active" ? { mode_locked: true } : null,
   };
 }

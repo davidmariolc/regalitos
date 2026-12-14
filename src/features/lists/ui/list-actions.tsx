@@ -65,26 +65,7 @@ export function ListActions({
   const t = useTranslations("Lists");
   const allowed = transitions(list);
   const [error, action, pending] = useActionState(
-    async (_previous: string, form: FormData) => {
-      const sharing = form.get("action") === "share";
-      if (sharing) {
-        const summary = [
-          details.name,
-          details.event_date,
-          details.welcome,
-          details.description,
-        ]
-          .filter(Boolean)
-          .join("\n");
-        try {
-          await navigator.clipboard.writeText(summary);
-        } catch {
-          return "copyFailed";
-        }
-      }
-      const result = await manageList(list.id, form);
-      return sharing && !result ? "copied" : result;
-    },
+    (_previous: string, form: FormData) => manageList(list.id, form),
     ""
   );
   const preview = details.step === "preview";
@@ -109,19 +90,7 @@ export function ListActions({
           </form>
         </>
       )}
-      {preview && !!allowed.share && (
-        <form action={action} className="grid gap-3">
-          {!list.mode_locked && (
-            <p>{t("shareHint", { mode: t(details.mode) })}</p>
-          )}
-          <input name="mode" type="hidden" value={details.mode} />
-          <Button name="action" type="submit" value="share">
-            {t("share")}
-          </Button>
-          {error === "copied" && <p role="status">{t("copied")}</p>}
-        </form>
-      )}
-      {error !== "" && error !== "copied" && (
+      {error !== "" && (
         <p className="text-destructive font-bold" role="alert">
           {t(error)}
         </p>
@@ -142,11 +111,7 @@ export function ListActions({
             ) : null
           )}
         </form>
-        <DeleteList
-          action={action}
-          error={error === "copied" ? "" : error}
-          pending={pending}
-        />
+        <DeleteList action={action} error={error} pending={pending} />
       </div>
     </fieldset>
   );

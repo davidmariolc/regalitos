@@ -6,7 +6,7 @@ import { routing } from "@/i18n/routing";
 
 const localize = createMiddleware(routing);
 
-const privatePage = /^\/(?:[a-z]{2}\/)?(?:account|lists)(?:\/|$)/u;
+const privatePage = /^\/(?:[a-z]{2}\/)?(?:account|lists|share)(?:\/|$)/u;
 
 export default async function proxy(request: NextRequest) {
   if (!privatePage.test(request.nextUrl.pathname)) {
@@ -25,6 +25,8 @@ export default async function proxy(request: NextRequest) {
   await client?.auth.getClaims();
   const response = localize(request);
   response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Referrer-Policy", "no-referrer");
+  response.headers.set("X-Robots-Tag", "noindex, nofollow");
   for (const { name, value, options } of updates) {
     response.cookies.set(name, value, options);
   }
