@@ -1,17 +1,26 @@
 import "server-only";
 import { z } from "zod";
 import { serviceClient } from "@/features/account/data/supabase";
+import { siteUrl } from "@/shared/lib/site-url";
 import { renderReservationEmail, reservationEmail } from "./email-template";
 
 function mailConfiguration() {
-  const site = URL.parse(process.env.SITE_URL ?? "");
+  const site = siteUrl();
   if (!site) {
+    return null;
+  }
+  // Preview can only deliver to the inbox controlled by QA.
+  const previewInbox =
+    process.env.VERCEL_ENV === "preview"
+      ? z.email().safeParse(process.env.RESERVATION_PREVIEW_INBOX).data
+      : undefined;
+  if (process.env.VERCEL_ENV === "preview" && !previewInbox) {
     return null;
   }
   const key = process.env.RESEND_API_KEY;
   const from = process.env.RESERVATION_EMAIL_FROM;
   if (key && from && site.protocol === "https:") {
-    return { transport: "resend" as const, site, key, from };
+    return { transport: "resend" as const, site, key, from, previewInbox };
   }
   const mailbox = URL.parse(process.env.RESERVATION_MAILPIT_URL ?? "");
   if (mailbox?.protocol === "http:" && mailbox.hostname === "127.0.0.1") {
@@ -40,7 +49,11 @@ async function sendReservationEmail(
         "Content-Type": "application/json",
         "Idempotency-Key": `reservation-email/${id}`,
       },
-      body: JSON.stringify({ from: config.from, to, ...content }),
+      body: JSON.stringify({
+        from: config.from,
+        to: config.previewInbox ?? to,
+        ...content,
+      }),
     });
     return response.ok;
   }

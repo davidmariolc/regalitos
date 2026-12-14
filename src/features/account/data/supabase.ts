@@ -4,6 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { siteUrl } from "@/shared/lib/site-url";
 import { creatorFromIdentity } from "../domain/creator";
 
 export function supabaseForRequest(store: CookieMethodsServer) {
@@ -16,7 +17,7 @@ export function supabaseForRequest(store: CookieMethodsServer) {
     cookieOptions: {
       httpOnly: true,
       sameSite: "lax",
-      secure: process.env.SITE_URL?.startsWith("https://"),
+      secure: siteUrl()?.protocol === "https:",
     },
     cookies: store,
   });

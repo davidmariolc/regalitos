@@ -9,6 +9,7 @@ import {
 } from "@/features/reservations/data/reservations";
 import { CreatorReservationSummary } from "@/features/reservations/ui/creator-reservations";
 import { getPathname } from "@/i18n/navigation";
+import { siteUrl } from "@/shared/lib/site-url";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -40,7 +41,7 @@ export default async function EditList({
       gifts={gifts}
       key={list.id}
       list={list}
-      site={process.env.SITE_URL}
+      site={siteUrl()?.origin}
     >
       {!!reservations && (
         <CreatorReservationSummary

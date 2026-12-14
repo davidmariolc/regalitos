@@ -16,6 +16,7 @@ import { SaveListButton } from "@/features/lists/ui/save-list-button";
 import { SharedGallery } from "@/features/lists/ui/shared-gallery";
 import { reservationRealtime } from "@/features/reservations/data/reservations";
 import { getPathname } from "@/i18n/navigation";
+import { siteUrl } from "@/shared/lib/site-url";
 
 interface Props {
   params: Promise<{ token: string; locale: string }>;
@@ -51,7 +52,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
   const title = `${list.name} | Regalitos`;
   const cover = socialCover(list, token, locale);
-  const site = process.env.SITE_URL;
+  const site = siteUrl();
   const image = site ? new URL(cover, site).href : cover;
   return {
     robots,

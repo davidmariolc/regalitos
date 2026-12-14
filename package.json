@@ -11,6 +11,7 @@
     "start": "next start",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:integration": "node e2e/integration/run.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

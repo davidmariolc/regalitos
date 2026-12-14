@@ -1,7 +1,7 @@
 # Regalitos
 
-[Entrega 06](https://github.com/davidmariolc/regalitos/issues/7) del
-[PRD de Regalitos](https://github.com/davidmariolc/regalitos/issues/1).
+[PRD de Regalitos](https://github.com/davidmariolc/regalitos/issues/1) ·
+[Guía de lanzamiento](docs/lanzamiento.md).
 Los invitados pueden usar la lista de ejemplo sin cuenta. La demo simula
 el guardado y conserva los regalos en la pestaña al cambiar de idioma.
 «Mi cuenta» permite iniciar sesión con Google, cerrarla y eliminar la cuenta.
@@ -74,8 +74,10 @@ pnpm test:e2e
   Repite `pnpm build` tras modificar la aplicación. Las pruebas usan el SDK
   real y un servidor HTTP de prueba en el puerto 3101 que simula Supabase
   Auth, el consentimiento de Google y la API de listas sin credenciales reales.
-- El trabajo `accounts` de CI prueba las políticas RLS, el borrado y las reservas en una
-  [base de Supabase local](supabase/README.md) con Docker.
+- `pnpm test:integration` ejecuta pgTAP y Playwright contra Supabase y Mailpit
+  en Docker. Ejecuta antes `pnpm build` e instala Chromium. El comando crea y
+  elimina su propio proyecto de prueba en los puertos 55321, 55322 y 55324.
+  El trabajo `accounts` de CI ejecuta este recorrido con cuentas ficticias.
 
 ## Organización
 

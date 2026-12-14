@@ -3,13 +3,14 @@
 import { redirect } from "next/navigation";
 import { getLocale } from "next-intl/server";
 import { imageCleanup } from "@/features/gifts/data/gifts";
+import { siteUrl } from "@/shared/lib/site-url";
 import { accountAdmin, accountClient, verifiedCreator } from "./data/supabase";
 
 import { signInProvider } from "./domain/creator";
 
 export async function signIn() {
   const locale = await getLocale();
-  const site = process.env.SITE_URL;
+  const site = siteUrl();
   const client = await accountClient();
   if (!(client && site)) {
     redirect(`/${locale}/login?status=failed`);
