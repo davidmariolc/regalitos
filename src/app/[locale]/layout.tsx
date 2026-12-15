@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { Header } from "../header";
 
@@ -22,7 +23,10 @@ export default async function RootLayout({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-  const t = await getTranslations({ locale, namespace: "Home" });
+  const [t, privacy] = await Promise.all([
+    getTranslations({ locale, namespace: "Home" }),
+    getTranslations({ locale, namespace: "Privacy" }),
+  ]);
   return (
     <html lang={locale}>
       <body>
@@ -38,6 +42,14 @@ export default async function RootLayout({
             <main id="main" tabIndex={-1}>
               {children}
             </main>
+            <footer className="border-border mt-14 border-t pt-5">
+              <Link
+                className="text-muted-foreground hover:text-primary-hover text-sm font-bold underline underline-offset-4"
+                href="/privacy"
+              >
+                {privacy("title")}
+              </Link>
+            </footer>
           </div>
         </NextIntlClientProvider>
       </body>

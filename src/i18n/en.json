@@ -46,6 +46,31 @@
       }
     }
   },
+  "Privacy": {
+    "title": "Privacy policy",
+    "intro": "Regalitos helps you create and share gift lists and coordinate reservations with guests.",
+    "account": {
+      "title": "Sign in with Google",
+      "body": "When you sign in, Google shares your identifier, email address, and basic profile with Regalitos. The profile may include your name and photo. Supabase Auth stores these details to verify your identity and maintain your session. Regalitos uses your account to give you access to your gift lists. Google data is used for sign-in and account management."
+    },
+    "lists": {
+      "title": "Gift lists",
+      "body": "We store the content you add to your lists, including images and links, so you can edit and share them. Anyone with the link can view the content you share."
+    },
+    "reservations": {
+      "title": "Reservations and email",
+      "body": "We use the name and email address guests enter to confirm and manage their reservations. Resend processes the address and message content to deliver these emails. The organizer of a list for someone else can see the guest’s name, the gift, and the quantity reserved."
+    },
+    "service": {
+      "title": "Hosting and operations",
+      "body": "Vercel hosts the app, and Supabase provides authentication and storage. We use cookies to maintain your session and remember your language. We record usage events such as list creation and reservation confirmation without including names or email addresses in those events."
+    },
+    "control": {
+      "title": "Your data and how to contact us",
+      "body": "You can delete your account and its gift lists from My account. If you made a reservation, you can manage it using the link in your email. Contact us to ask about, correct, or request deletion of your data."
+    },
+    "contact": "Contact email <email>{address}</email>"
+  },
   "Gifts": {
     "example": "Sample list",
     "title": "My birthday",

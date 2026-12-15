@@ -46,6 +46,31 @@
       }
     }
   },
+  "Privacy": {
+    "title": "Política de privacidad",
+    "intro": "Regalitos te permite crear y compartir listas de regalos y coordinar reservas con tus invitados.",
+    "account": {
+      "title": "Inicio de sesión con Google",
+      "body": "Cuando inicias sesión, Google comparte con Regalitos tu identificador, correo y perfil básico, que puede incluir tu nombre y foto. Supabase Auth guarda esos datos para verificar tu identidad y mantener tu sesión. Regalitos usa tu cuenta para darte acceso a tus listas. Los datos de Google se usan para el inicio de sesión y la gestión de tu cuenta."
+    },
+    "lists": {
+      "title": "Listas de regalos",
+      "body": "Guardamos el contenido que añades a tus listas, incluidas imágenes y enlaces, para que puedas editarlas y compartirlas. Cualquier persona con el enlace puede ver el contenido que compartas."
+    },
+    "reservations": {
+      "title": "Reservas y correos",
+      "body": "Usamos el nombre y el correo que ingresa el invitado para confirmar y gestionar su reserva. Resend procesa la dirección y el contenido de esos mensajes para enviarlos. El organizador de una lista para otra persona puede ver el nombre del invitado, el regalo y la cantidad reservada."
+    },
+    "service": {
+      "title": "Alojamiento y funcionamiento",
+      "body": "Vercel aloja la aplicación y Supabase presta los servicios de autenticación y almacenamiento. Usamos cookies para mantener tu sesión y recordar el idioma. Registramos eventos de uso, como la creación de listas y la confirmación de reservas, sin incluir nombres ni correos en esos eventos."
+    },
+    "control": {
+      "title": "Tus datos y cómo contactarnos",
+      "body": "Puedes eliminar tu cuenta y sus listas desde Mi cuenta. Si hiciste una reserva, puedes gestionarla desde el enlace de tu correo. Para consultar, corregir o solicitar la eliminación de tus datos, escríbenos."
+    },
+    "contact": "Correo de contacto <email>{address}</email>"
+  },
   "Gifts": {
     "example": "Lista de ejemplo",
     "title": "Mi cumpleaños",
